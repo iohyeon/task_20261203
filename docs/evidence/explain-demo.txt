@@ -1,0 +1,124 @@
+== versions
+PostgreSQL 17.12 (Debian 17.12-1.pgdg12+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit
+5
+5
+
+== member page asc (size=2 offset=0)
+                                                                 QUERY PLAN                                                                 
+--------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.14..2.09 rows=2 width=564) (actual time=0.020..0.021 rows=2 loops=1)
+   Buffers: shared hit=2
+   ->  Index Only Scan using idx_members_name_id on members  (cost=0.14..48.89 rows=50 width=564) (actual time=0.019..0.019 rows=2 loops=1)
+         Heap Fetches: 2
+         Buffers: shared hit=2
+ Planning:
+   Buffers: shared hit=91
+ Planning Time: 0.399 ms
+ Execution Time: 0.037 ms
+(9 rows)
+
+
+== member page desc (size=2 offset=0)
+                                                                     QUERY PLAN                                                                      
+-----------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.14..2.09 rows=2 width=564) (actual time=0.023..0.024 rows=2 loops=1)
+   Buffers: shared hit=2
+   ->  Index Only Scan Backward using idx_members_name_id on members  (cost=0.14..48.89 rows=50 width=564) (actual time=0.022..0.023 rows=2 loops=1)
+         Heap Fetches: 2
+         Buffers: shared hit=2
+ Planning:
+   Buffers: shared hit=91
+ Planning Time: 0.298 ms
+ Execution Time: 0.039 ms
+(9 rows)
+
+
+== member detail (m001)
+                                                       QUERY PLAN                                                        
+-------------------------------------------------------------------------------------------------------------------------
+ Index Scan using members_pkey on members  (cost=0.14..8.16 rows=1 width=1604) (actual time=0.022..0.023 rows=1 loops=1)
+   Index Cond: ((id)::text = 'm001'::text)
+   Buffers: shared hit=2
+ Planning:
+   Buffers: shared hit=83
+ Planning Time: 0.872 ms
+ Execution Time: 0.066 ms
+(7 rows)
+
+
+== group summary (memberIds=m001,m003)
+                                                                                           QUERY PLAN                                                                                            
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=35.18..35.18 rows=1 width=746) (actual time=0.122..0.125 rows=2 loops=1)
+   Sort Key: mg.id, m.member_id
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=11
+   ->  Nested Loop  (cost=22.57..35.17 rows=1 width=746) (actual time=0.091..0.097 rows=2 loops=1)
+         Buffers: shared hit=8
+         ->  Hash Join  (cost=22.43..34.08 rows=2 width=718) (actual time=0.079..0.082 rows=2 loops=1)
+               Hash Cond: ((mg.id)::text = (c.group_id)::text)
+               Buffers: shared hit=4
+               ->  Seq Scan on member_groups mg  (cost=0.00..11.30 rows=130 width=564) (actual time=0.006..0.007 rows=3 loops=1)
+                     Buffers: shared hit=1
+               ->  Hash  (cost=22.40..22.40 rows=2 width=154) (actual time=0.062..0.063 rows=2 loops=1)
+                     Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                     Buffers: shared hit=3
+                     ->  Subquery Scan on c  (cost=22.35..22.40 rows=2 width=154) (actual time=0.058..0.061 rows=2 loops=1)
+                           Buffers: shared hit=3
+                           ->  GroupAggregate  (cost=22.35..22.38 rows=2 width=154) (actual time=0.058..0.060 rows=2 loops=1)
+                                 Group Key: gm.group_id
+                                 Buffers: shared hit=3
+                                 ->  Sort  (cost=22.35..22.35 rows=2 width=146) (actual time=0.055..0.056 rows=4 loops=1)
+                                       Sort Key: gm.group_id
+                                       Sort Method: quicksort  Memory: 25kB
+                                       Buffers: shared hit=3
+                                       ->  Hash Join  (cost=9.55..22.34 rows=2 width=146) (actual time=0.043..0.046 rows=4 loops=1)
+                                             Hash Cond: ((gm.group_id)::text = (group_memberships.group_id)::text)
+                                             Buffers: shared hit=3
+                                             ->  Seq Scan on group_memberships gm  (cost=0.00..12.20 rows=220 width=146) (actual time=0.002..0.003 rows=5 loops=1)
+                                                   Buffers: shared hit=1
+                                             ->  Hash  (cost=9.52..9.52 rows=2 width=146) (actual time=0.029..0.030 rows=2 loops=1)
+                                                   Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                                   Buffers: shared hit=2
+                                                   ->  Unique  (cost=9.51..9.52 rows=2 width=146) (actual time=0.023..0.025 rows=2 loops=1)
+                                                         Buffers: shared hit=2
+                                                         ->  Sort  (cost=9.51..9.52 rows=2 width=146) (actual time=0.022..0.023 rows=2 loops=1)
+                                                               Sort Key: group_memberships.group_id
+                                                               Sort Method: quicksort  Memory: 25kB
+                                                               Buffers: shared hit=2
+                                                               ->  Bitmap Heap Scan on group_memberships  (cost=4.16..9.50 rows=2 width=146) (actual time=0.013..0.013 rows=2 loops=1)
+                                                                     Recheck Cond: ((member_id)::text = ANY ('{m001,m003}'::text[]))
+                                                                     Heap Blocks: exact=1
+                                                                     Buffers: shared hit=2
+                                                                     ->  Bitmap Index Scan on group_memberships_pkey  (cost=0.00..4.16 rows=2 width=0) (actual time=0.010..0.010 rows=2 loops=1)
+                                                                           Index Cond: ((member_id)::text = ANY ('{m001,m003}'::text[]))
+                                                                           Buffers: shared hit=1
+         ->  Index Scan using idx_group_memberships_group_id on group_memberships m  (cost=0.14..0.53 rows=1 width=320) (actual time=0.005..0.006 rows=1 loops=2)
+               Index Cond: ((group_id)::text = (mg.id)::text)
+               Filter: ((member_id)::text = ANY ('{m001,m003}'::text[]))
+               Rows Removed by Filter: 1
+               Buffers: shared hit=4
+ Planning:
+   Buffers: shared hit=181
+ Planning Time: 0.795 ms
+ Execution Time: 0.210 ms
+(53 rows)
+
+
+== group detail (m001)
+                                                                     QUERY PLAN                                                                      
+-----------------------------------------------------------------------------------------------------------------------------------------------------
+ Nested Loop  (cost=0.29..16.45 rows=1 width=780) (actual time=0.027..0.029 rows=1 loops=1)
+   Buffers: shared hit=4
+   ->  Index Scan using group_memberships_pkey on group_memberships gm  (cost=0.14..8.16 rows=1 width=328) (actual time=0.015..0.016 rows=1 loops=1)
+         Index Cond: ((member_id)::text = 'm001'::text)
+         Buffers: shared hit=2
+   ->  Index Scan using member_groups_pkey on member_groups g  (cost=0.14..8.16 rows=1 width=598) (actual time=0.009..0.009 rows=1 loops=1)
+         Index Cond: ((id)::text = (gm.group_id)::text)
+         Buffers: shared hit=2
+ Planning:
+   Buffers: shared hit=191
+ Planning Time: 0.509 ms
+ Execution Time: 0.064 ms
+(12 rows)
+
