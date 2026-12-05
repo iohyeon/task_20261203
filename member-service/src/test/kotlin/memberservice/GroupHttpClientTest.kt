@@ -1,6 +1,7 @@
 package memberservice
 
 import memberservice.adapter.http.RestClientGroupClient
+import org.springframework.web.client.RestClient
 import memberservice.query.GroupBadResponse
 import memberservice.query.GroupMembershipMissing
 import memberservice.query.GroupTimeout
@@ -23,7 +24,9 @@ import java.time.Instant
 class GroupHttpClientTest {
 
     private val server = FakeGroupServer()
-    private val client = RestClientGroupClient.create(server.baseUrl, Duration.ofMillis(200), Duration.ofMillis(400))
+    private val client = RestClientGroupClient.create(
+        RestClient.builder(), server.baseUrl, Duration.ofMillis(200), Duration.ofMillis(400),
+    )
 
     @AfterEach
     fun stop() = server.close()
@@ -56,7 +59,9 @@ class GroupHttpClientTest {
     @Test
     fun `connection refused is unavailable`() {
         val closedPort = ServerSocket(0).use { it.localPort }
-        val refused = RestClientGroupClient.create("http://127.0.0.1:$closedPort", Duration.ofMillis(200), Duration.ofMillis(400))
+        val refused = RestClientGroupClient.create(
+            RestClient.builder(), "http://127.0.0.1:$closedPort", Duration.ofMillis(200), Duration.ofMillis(400),
+        )
         assertThrows<GroupUnavailable> { refused.summaries(listOf("m001")) }
         assertThrows<GroupUnavailable> { refused.membership("m001") }
     }

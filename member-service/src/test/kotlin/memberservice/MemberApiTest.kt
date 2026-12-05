@@ -1,6 +1,7 @@
 package memberservice
 
 import com.zaxxer.hikari.HikariDataSource
+import io.micrometer.core.instrument.MeterRegistry
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -20,7 +21,10 @@ import javax.sql.DataSource
 @Testcontainers
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
-class MemberApiTest(@Autowired private val dataSource: DataSource) {
+class MemberApiTest(
+    @Autowired private val dataSource: DataSource,
+    @Autowired private val meterRegistry: MeterRegistry,
+) {
 
     @LocalServerPort
     private var port: Int = 0
@@ -96,6 +100,21 @@ class MemberApiTest(@Autowired private val dataSource: DataSource) {
                 """"group":{"id":"g001","name":"Design","registeredDate":"2026-08-16 09:30","pricing":"Premium","permission":"Editor"}}""",
         )
         assertEquals(listOf("/api/group?memberId=m001"), groupServer.requests)
+    }
+
+    @Test
+    fun `outbound group timing is counted by route without tagging member ids`() {
+        fun detailCalls() = meterRegistry.find("http.client.requests")
+            .tag("uri", "/api/group").tag("status", "200").timers().sumOf { it.count() }
+
+        val before = detailCalls()
+        assertEquals(200, get(port, "/api/member?id=m001").status)
+        assertEquals(listOf("/api/group?memberId=m001"), groupServer.requests)
+        assertEquals(before + 1, detailCalls())
+        assertTrue(
+            meterRegistry.find("http.client.requests").meters().flatMap { it.id.tags }
+                .none { it.value.contains("m001") },
+        )
     }
 
     @Test
