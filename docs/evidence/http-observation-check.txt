@@ -1,0 +1,19 @@
+$ ./gradlew :member-service:test --tests 'memberservice.MemberApiTest' --offline --no-daemon
+Before client integration: 1 new observation assertion failed, 9 existing tests passed.
+Route-tagged client count after one successful application request: expected 1, actual 0.
+
+$ ./gradlew clean build --offline --no-daemon
+BUILD SUCCESSFUL in 2m 1s
+group-service: tests=17 failures=0 errors=0 skipped=0
+member-service: tests=32 failures=0 errors=0 skipped=0
+
+Separate Compose project: selected assertion and HTTP smoke outputs
+PASS readiness and isolated host publication
+All four API contracts verified
+PASS migrations and group DB not discoverable from member
+PASS real cross-store membership mismatch and restoration
+All four API contracts verified
+PASS group app outage and recovery
+PASS group DB outage and recovery
+All four API contracts verified
+PASS both public and internal endpoints after restart with persisted data
