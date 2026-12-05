@@ -1,0 +1,347 @@
+=================== requirements.md ===================
+# 요구사항과 검증 기준
+
+이 과제는 서로 다른 저장소를 가진 조회 서비스가 HTTP로 데이터를 조합하는 문제다. 채용 문서는 동작하는 결과 외에도 코드와 기술의 선택 이유를 묻고, 면접에서 제출 코드를 검토한다고 설명한다. 장애 처리는 이 경계에서 실제로 발생하는 문제를 재현하는 데 집중한다.
+
+원문은 볼트의 지원 현황에 보관한다. 제출 저장소에 원문과 채용사 식별자를 복제하지 않는다. 요구사항은 아래 식별자로 추적한다. T는 [테스트 계획](tdd.md), V는 [제출 전 확인](acceptance.md)의 항목이다.
+
+| ID | 원문 조건을 풀어 쓴 내용 | 설계 또는 증거 |
+|---|---|---|
+| R01 | 멤버와 그룹을 독립 실행 서비스로 만든다. 멤버만 사용자 요청을 받는다. 한 저장소에 함께 있어도 된다. | 별도 실행 JAR 및 프로세스, 그룹 비공개 바인딩. V03, V04 |
+| R02 | 서비스 간에 소스, 클래스, 상대 저장소를 직접 참조하지 않는다. 상대 데이터는 네트워크 API로 받아온다. | 모듈 의존성 없음, 멤버에서 그룹으로 HTTP만 사용. T09, V03 |
+| R03 | 저장소를 분리하는 것이 권장된다. 저장소를 공유해도 테이블은 서로 달라야 한다. | 서비스별 PostgreSQL 인스턴스와 볼륨, 분리 네트워크. T04, V03, V09 |
+| R04 | 멤버는 그룹을 최대 하나 가진다. 한 그룹에 여러 멤버가 올 수 있다. 그룹은 `Free`, `Advanced`, `Premium` 중 하나를 가지며, 권한 `Viewer`, `Editor`, `Admin`은 그룹 내 멤버별 값이다. | `group_memberships.member_id` 기본 키, 그룹 외래 키, 값 제약 및 계약. T04, T05, V09 |
+| R05 | 로컬에서 네트워크 인프라 없이 확인 가능해야 한다. 멤버와 그룹은 서로 다른 호스트를 쓴다. 다른 방법이라면 README에 상세히 적는다. | 외부 서비스가 필요 없는 로컬 Compose. 내부 호스트 이름을 나누고 멤버만 루프백 포트를 게시한다. V03 |
+| R06 | `GET /api/members`는 멤버 ID, 이름, 그룹명, 권한을 담은 객체 목록을 반환한다. 멤버를 자기 DB에서 읽고 ID 목록으로 그룹 API를 호출한다. | UC01, T01, T07, T09, V04 |
+| R07 | 멤버 목록은 이름 기준 오름차순과 내림차순만 허용하며 페이징을 반드시 제공한다. | `page`, `size`, `sort`, 같은 이름의 비교 키. T01, T03, T11 |
+| R08 | `GET /api/member`는 멤버 ID로 자기 DB의 기본 정보와 그룹 API의 상세 정보를 조합한다. 응답의 두 등록 시각은 서로 다른 사건이다. | UC02, T02, T07, V04 |
+| R09 | `GET /api/groups/summary`는 멤버 ID 배열을 받는다. 그룹별로 `groupId`, `groupName`, `totalMemberCount`, 조회한 멤버 ID와 권한을 반환한다. | UC03, T05, T07, V04 |
+| R10 | `GET /api/group`은 멤버 ID를 받고, 소속 그룹과 해당 멤버의 권한 및 그룹 가입 시각을 반환한다. | UC04, T06, T07, V04 |
+| R11 | JDK 25, Kotlin 2.3 이상, Spring Boot 4.1.0 이상, Gradle 9.0.0 이상을 사용한다. | Gradle Wrapper, JVM 도구 체인, 고정 의존성. V01, V02 |
+| R12 | 읽기와 쓰기 책임을 분리하는 CQRS 형태로 구성한다. 성공과 실패를 검증하는 테스트를 작성한다. | 읽기 전용 애플리케이션, 별도 초기화 경로, T01에서 T11. |
+| R13 | 평가자가 복제 후 빌드하고 결과를 볼 수 있도록 설정과 실행 방법을 문서화한다. | 독립 복제본에서 Wrapper로 빌드, 네 API 확인, 실패 재현. V02, V03, V04 |
+| R14 | AI를 썼다면 기록 자동 저장 설정과 시간순의 수정하지 않은 원본을 `ai-logs/`에 포함한다. 모든 도구를 적고 민감정보만 `***`로 마스킹한다. README에 사용 도구와 기록 방식을 적는다. | [원본 수집 절차](ai-recording.md), V06 |
+| R15 | 저장소 이름은 시작일에 맞춘다. 채용사 이름이 들어가면 실격이다. 과제 자료를 외부에 공유하거나 재사용하지 않는다. 공식 제출은 안내 메일에 GitHub URL로 회신한다. | 제출 대상 파일과 Git 이력 점검, 공개 금지, V07 및 V08 |
+| O01 | 실행을 해치지 않는 범위에서 운영 로그와 OpenAPI로 명세를 제공하고 변경하기 쉬운 구조를 고려한다. | 오류 경계 로그와 서비스별 정적 계약 노출. V05 |
+
+## 원문에서 정해 주지 않은 내용
+
+그룹 소속이 없는 멤버와 전체 인원 집계는 사용자가 각각 D01과 D02로 확정했다. 날짜의 시간대, 잘못된 입력 및 하위 서비스 장애에 대한 결정은 [API 계약](api.md)에 명시했다. ERD 및 실행 SQL과 인덱스 검증은 [DB 검증 기준](database.md)으로 추적한다.
+
+원문은 목록을 이름으로만 정렬하도록 한다. 같은 이름의 멤버를 페이지 간에 안정적으로 나누기 위한 내부 ID 비교는 제공하는 정렬 필드를 늘리지 않는다. 그룹 내부 서비스의 시그니처 공유는 HTTP 명세로 제공한다. 호출용 모듈은 가능한 확장이며, 필수 구현 항목은 아니다.
+
+## 기능 및 비기능 요구를 검증하는 기준
+
+| 항목 | 성공 또는 설명 기준 |
+|---|---|
+| 기능 | 네 API, 입력과 오류 계약, 이름 정렬 및 페이징, 그룹과 권한 조합, 전체 인원과 요청된 소속, 가입 시각이 명세와 일치한다. T01에서 T09로 확인한다. |
+| 경계와 정합성 | 독립 실행, HTTP만 사용, 저장소 소유권, 소속 제약, 그룹 DB의 집계 일치, 교차 DB 정합성을 보장하지 않는 범위를 설명한다. V03, V09로 확인한다. |
+| 재현성과 장애 | 검토자가 문서대로 의존성을 설치하고 시작할 수 있다. 연결 불가, 지연, 잘못된 응답을 구분하고 복구할 수 있다. V02에서 V05로 확인한다. |
+| 성능과 관측 | 목록에서 불필요한 왕복을 하지 않는다. 오프셋 및 그룹 규모에 따른 비용을 SQL 실행 계획과 부하 실험으로 설명한다. 목표값을 실제 서비스 보장으로 해석하지 않는다. V09, V11로 확인한다. |
+| 전달성과 보안 | 설계의 이유와 검증 증거를 남긴다. 제출 파일과 이력의 채용사 식별자를 검사하고, 과제에 사용한 AI의 원본은 허용된 마스킹만 적용해 제출한다. V06, V07, V10, V12로 확인한다. |
+
+의미 있는 단위의 커밋과 부하 실험은 사용자가 추가한 제출 품질 기준이다. 원문이 요구한 기능이나 도구 조건과 구분한다.
+
+=================== decisions.md ===================
+# 설계 결정과 변경 기준
+
+| 실패 상황 | 현재 설계의 대응 | 확인 |
+|---|---|---|
+| 그룹 서버가 내려갔거나 응답이 늦다 | 접속과 응답 제한을 둔다. 실패한 멤버 응답에 그룹이나 권한을 만들어 넣지 않는다. | T08, V04 |
+| 그룹 API가 일부 멤버를 누락하거나 계약에 없는 값을 돌려준다 | 멤버 목록을 요청 단위로 실패시킨다. 오류를 기록하되 응답 본문, 이름, 이메일을 로그에 남기지 않는다. | T07, T08 |
+| 같은 이름이 페이지 경계에 걸린다 | DB에서 이름과 ID로 순서를 완전히 정한 뒤 필요한 행만 읽는다. | T01, T03 |
+| 그룹에 요청하지 않은 사람도 들어 있다 | 집계 범위와 응답에 담는 멤버 범위를 구분한다. | T05 |
+| 빌드는 되지만 검토자가 결과를 볼 수 없다 | 새 복제본과 내장 데모 데이터로 두 JVM을 띄워 실제 HTTP를 확인한다. | V02, V03, V04 |
+| 로그 안에 채용사 이름이나 개인 자료가 섞인다 | 원본은 로컬에 보존한다. 제출 사본은 허용된 마스킹만 하고, 조건이 충돌하면 공개 전에 확인한다. | V06, V07 |
+
+## 사용자가 확정한 계약
+
+2026-12-06 한국 시간 기준으로 사용자가 D01과 D02 모두에 동의했다. 구현 세션은 이 계약으로 바로 구현한다. 반대 해석은 선택 근거를 설명하기 위한 기록이다.
+
+| ID | 확정한 설계 | 채택하지 않은 해석과 이유 | 상태 |
+|---|---|---|---|
+| D01 | 멤버가 존재하지만 그룹 소속을 찾을 수 없으면 멤버 API에서 `502 GROUP_DATA_INCONSISTENT`로 보고한다. 목록은 일부만 반환하지 않는다. 내부 그룹 상세에서 소속이 없는 경우는 `404 GROUP_MEMBERSHIP_NOT_FOUND`다. | 미소속을 정상 상태로 보고 `null`을 반환하는 해석은 적용하지 않는다. 공개 성공 계약에서 그룹과 권한은 값이어야 하고, 기본값이나 일부 성공은 데이터 문제를 숨긴다. | 사용자 확정. T07, T08, 공개 OpenAPI |
+| D02 | `totalMemberCount`는 해당 그룹의 전체 인원 수, `members`는 요청에 포함된 멤버의 소속만 담는다. 그룹 인원은 요청 크기에 따라 바뀌지 않는다. | 요청된 인원만 세면 `members.size`와 중복된다. 전체 수와 응답에 포함하는 사람을 서로 다른 의미로 둔다. | 사용자 확정. T05, 내부 OpenAPI |
+
+## 채택한 기술과 적용 범위
+
+| ID | 선택 및 근거 | 다른 선택이 더 나은 조건 |
+|---|---|---|
+| D03 | 멤버와 그룹을 Gradle 하위 프로젝트로 두고 실행 JAR을 각각 만든다. 같은 저장소에서 전체 테스트를 실행할 수 있지만 런타임에는 모듈을 참조하지 않는다. 각 서비스는 자기 패키지와 HTTP 데이터 모델을 가진다. | 담당 팀과 출시 일정이 다르면 저장소까지 분리할 수 있다. 공유 DTO JAR은 배포 결합을 만들므로 이번에는 만들지 않는다. |
+| D04 | 사용자가 PostgreSQL 두 인스턴스와 Compose를 확정했다. 실행과 통합 테스트 모두 `postgres:17.12-bookworm`이며 인스턴스별 접속과 볼륨을 분리한다. 저장소를 한쪽만 중지하고 재시작할 수 있다. | 한 PostgreSQL 인스턴스의 두 DB는 가볍지만 서버 장애를 공유한다. MySQL InnoDB도 제약과 실행 계획을 검증할 수 있으나 대상 운영 DB가 지정되지 않았다. H2는 예비 검사로만 남기고, 문서형 DB와 캐시는 현재 부하를 근거로 도입할 필요가 없다. |
+| D05 | 멤버 자체 데이터에 먼저 페이징을 적용하고 결과 행의 ID만 한 번에 그룹에 보낸다. 멤버별 호출을 하지 않고 요청 수와 URL 길이를 페이지 크기로 제한한다. 응답은 그룹 순서가 아니라 DB의 멤버 페이지 순서로 조합한다. | 깊은 페이지가 실제 병목이 되거나 쓰기가 잦아지면 이름과 ID를 함께 담는 커서를 도입한다. 지금은 0부터 시작하는 오프셋 방식이 검토자에게 재현하기 쉽다. 페이지 사이 데이터가 바뀌었을 때 같은 결과 집합을 유지하겠다고 약속하지 않는다. |
+| D06 | 읽기 요청을 처리하는 `Query`와 SQL 조회 객체를 두고, 스키마 및 데모 데이터 초기화는 별도 경로에 둔다. CQRS는 변경 요청과 조회 요청을 다른 코드로 다루는 방식이다. 이 과제에 쓰기 API가 없으므로 실행할 쓰기 모델, 이벤트 발행, 프로젝션 동기화를 만들지 않는다. | 쓰기가 요구되면 쓰기 유스케이스와 규칙을 독립적으로 도입한다. 저장소 분리와 이벤트 기법은 실제 변경률, 지연 허용 범위, 운영 비용을 재검토한 뒤 결정한다. |
+| D07 | Spring MVC, `NamedParameterJdbcTemplate`, 동기 `RestClient`를 사용한다. HTTP 요청 팩토리는 JDK HTTP 클라이언트를 사용하며 리다이렉트와 애플리케이션 재시도를 두지 않는다. 입력 크기, 연결 250ms 및 응답 대기 800ms를 기본 설정으로 제한한다. 로컬 DB 연결을 네트워크 호출 중에 잡지 않는다. | 지속적인 그룹 장애가 멤버 서비스의 스레드를 고갈시키는 것이 측정되면 동시 호출 제한, 회로 차단기, 시간 예산을 검토한다. 캐시된 권한으로 성공을 돌려주는 방식은 적용하지 않는다. 실제 헤더와 본문 지연에 제한이 적용되는지는 테스트로 확인한다. |
+| D08 | 성공 응답 시각은 예시와 같은 `yyyy-MM-dd HH:mm` 형태로 UTC를 사용한다. 저장 모델은 시점을 나타낼 수 있는 타입을 쓴다. 멤버가 서비스에 가입한 시각과 그룹에 추가된 시각은 별개다. | 새로운 계약을 설계할 자유가 크면 오프셋을 포함하는 ISO 8601이 더 명확하다. 이번 결과는 예시 형태를 보존하고 README와 명세에 UTC를 적는다. |
+| D09 | 각 서비스가 자기 정적 `/openapi.json`만 노출한다. 공개 명세와 내부 명세를 구분하고, 입력, 성공, 대표 오류를 실제 계약 테스트와 맞춘다. | 명세 생성 라이브러리와 Swagger UI는 이번 구현에 추가하지 않는다. 명세의 실행 가능성과 서비스 경계 확인을 먼저 증명한다. |
+| D10 | `docker compose up --build --wait`를 검토자 기본 경로로 삼는다. Docker 내부 DNS에서 두 앱 호스트를 분리하고 `127.0.0.1:8080`의 멤버 포트만 호스트에 게시한다. 시작 순서는 건강 검사로 확인하고, 운영 중에는 멤버 readiness가 그룹과 연쇄되지 않게 한다. | 호스트마다 다른 JDK나 DB를 설치하는 경로 및 H2 폴백은 제공하지 않는다. 검토 환경에는 Docker Compose와 최초 이미지 및 의존성 다운로드가 필요하다. Compose 기동은 운영 HA나 API 성공을 대신하지 않는다. |
+| D11 | Flyway의 서비스별 V1 마이그레이션과 Compose에서만 추가하는 재실행 가능한 데모 시드가 기준이다. JDBC SQL, 실제 PostgreSQL 제약, ERD 및 `EXPLAIN (ANALYZE, BUFFERS)`를 대조한다. | 초기화 디렉터리만 사용하는 방식은 이미 쓰던 볼륨에서 변경을 적용하기 어려워 앱 마이그레이션으로 통일한다. 측정 없이 인덱스를 늘리지 않는다. |
+| D12 | 실행 이미지의 Linux 배포판은 앱 Temurin 25 Ubuntu Noble과 DB Debian Bookworm으로 정한다. 호스트 OS를 고정하는 결정이 아니다. PostgreSQL DB는 UTF-8과 `C` 정렬, 애플리케이션 시간대는 UTC로 일치시킨다. | 여러 호스트의 로케일이나 최신 태그를 암묵적으로 사용하지 않는다. 언어별 사전 정렬 요구는 없으므로 별도 ICU 정렬을 도입하지 않고 이름과 ID의 순서를 문서화한다. |
+
+## 근거를 읽는 방법
+
+Loopers의 유스케이스 협력 설계에서 객체별 책임을 먼저 나누고, 여러 서비스가 관여하는 흐름에 시퀀스를 붙이는 방식을 가져왔다. CQRS 학습 노트에서는 조회를 전용 반환 모델로 다루는 기준을 가져왔다. 앞선 과제에서 효과가 확인된 방식은 실패 재현, 실제 저장소 검증, 사용자 판단과 AI 제안의 구분이다. 이전 프로젝트의 구조, 부하 수치, 운영 대책은 이번 과제의 검증 결과가 아니다.
+
+신뢰할 수 있는 근거 없이 부하 목표나 장애 대응 효과를 수치로 주장하지 않는다. 250ms와 800ms는 검증 가능한 로컬 기본값이며, 운영 성능 보장은 이 과제 범위에 포함하지 않는다.
+
+=================== architecture.md ===================
+# 실행 구조와 데이터 소유권
+
+```mermaid
+flowchart LR
+    U[검토자 PC] -->|127.0.0.1:8080| M[member-service]
+    M -->|member-storage| MD[(member-db)]
+    M -->|Compose API 네트워크의 HTTP| G[group-service]
+    G -->|group-storage| GD[(group-db)]
+```
+
+사용자가 확정한 기본 실행 경로는 `docker compose up --build --wait`다. 멤버와 그룹은 별도 JVM 및 컨테이너로 실행한다. Compose 내부에서 `member-service`와 `group-service`는 이름이 다른 호스트다. 외부에 게시하는 주소는 기본값 `127.0.0.1:8080` 하나다. 내부 그룹 API 및 그룹 명세는 호스트 포트를 열지 않고, 멤버 컨테이너에서 검증한다. 멤버와 그룹의 DB 네트워크는 서로 분리한다. 로컬 Compose 네트워크는 클라우드 인프라나 운영 인증을 대신하지 않는다.
+
+## 스택과 버전을 고른 이유
+
+- **검토자 경로**는 Docker Engine과 Compose, 최초 이미지 및 의존성 다운로드만 요구한다. 컨테이너 안에서 Wrapper로 빌드하므로 별도 호스트 JDK와 호스트 DB를 설치하지 않는다. 포트가 겹치면 `MEMBER_PORT`만 바꾼다. 실제 검증한 OS와 아키텍처를 기록하고 모든 PC에서 실행된다고 주장하지 않는다. [Compose 실행](https://docs.docker.com/reference/cli/docker/compose/up/), [Compose 내부 DNS](https://docs.docker.com/compose/how-tos/networking/)
+- **애플리케이션**은 JDK 25, Kotlin 2.3.21, Spring Boot 4.1.3, Gradle Wrapper 9.3.0을 사용한다. 빌드와 런타임 이미지로 공식 Eclipse Temurin 25의 Ubuntu Noble 계열을 사용한다. 컴파일러가 필요한 빌드와 JRE만 필요한 실행을 분리한다. amd64와 arm64를 위한 공식 이미지를 우선하고 실제 검증한 이미지 digest는 실행 보고서에 기록한다. [Temurin 공식 이미지 정의](https://github.com/docker-library/official-images/blob/master/library/eclipse-temurin)
+- **저장소**는 공식 `postgres:17.12-bookworm` 인스턴스 두 개다. DB별 데이터 볼륨과 로컬 접속 역할이 독립적이다. 한 서버의 두 DB도 비용을 줄일 수 있지만 이 과제에서는 서버 단위로 중단을 분리하고 마이그레이션의 소유권을 보여 주는 편을 선택했다. MySQL InnoDB와 문서형 DB의 비교 및 H2 대신 PostgreSQL을 선택한 근거는 [결정 기록](decisions.md)에 있다. [PostgreSQL 지원 정책](https://www.postgresql.org/support/versioning/), [공식 이미지 태그](https://github.com/docker-library/official-images/blob/master/library/postgres)
+- DB의 문자셋은 UTF-8, 정렬은 `C`로 초기화한다. 사용자 언어의 사전 정렬을 약속하지 않고 이름과 ID의 동률 비교를 결정적으로 실행한다. 시간은 PostgreSQL `timestamptz`를 시점으로 읽고 UTC에서 API 형식으로 변환한다. 형식이 같은 멤버 등록과 그룹 가입은 서로 다른 사건이다.
+
+## 코드와 데이터 경계
+
+요청 어댑터는 입력과 응답을, 조회 유스케이스는 요청 순서와 누락 정책을, JDBC 어댑터는 SQL과 결과 변환을 담당한다. 멤버만 내부 그룹 HTTP 응답 DTO를 해석한다. 두 모듈 사이의 Gradle 프로젝트 참조, 공유 엔티티와 상대 DB 액세스는 없다.
+
+```text
+member-group-query/
+  compose.yaml, Dockerfile, gradlew, gradle/wrapper/
+  member-service/
+    api/                   요청 검증과 공개 DTO
+    query/                 조회 유스케이스
+    adapter/jdbc/          멤버 저장소
+    adapter/http/          그룹 HTTP 어댑터
+    src/main/resources/    application.yml, db/migration/, db/demo/, sql/read/, static/
+  group-service/
+    api/                   내부 DTO와 오류
+    query/                 그룹 조회 유스케이스
+    adapter/jdbc/          그룹의 저장소
+    src/main/resources/    application.yml, db/migration/, db/demo/, sql/read/, static/
+  README.md, docs/, requests.http, scripts/, load/
+```
+
+Spring Boot 의존성 관리에 JDBC, PostgreSQL 드라이버, Actuator, Flyway 및 PostgreSQL Flyway 모듈을 둔다. H2를 실행 또는 테스트 의존성으로 두지 않는다. 실제 PostgreSQL 통합 테스트는 같은 이미지 태그의 Testcontainers를 사용한다. Jackson 3 기본 계열을 사용하는지와 해석된 의존성은 클린 빌드에서 확인한다. [Spring Boot 데이터 초기화](https://docs.spring.io/spring-boot/how-to/data-initialization.html)
+
+두 DB의 `V1__*.sql`과 Compose 프로필에만 적용하는 `R__*.sql`이 각각 스키마와 데모 데이터의 출처다. 반복 가능한 씨드는 기존 PK 레코드를 덮어쓰지 않는다. 로컬 데모 역할은 각 DB에서 마이그레이션을 실행하지만 운영용 권한 분리나 비밀 관리를 구현한 것으로 설명하지 않는다. 운영 도입 시 스키마 변경 역할과 읽기 실행 역할을 분리하는 판단은 이 과제 밖에 둔다.
+
+## 시작과 장애
+
+DB TCP 상태가 준비된 뒤 각 앱이 자기 Flyway 마이그레이션을 실행한다. Compose의 앱 준비 확인은 각 앱의 `readinessState,db`를 본다. 초기 한 번은 그룹과 자기 DB가 준비된 뒤 멤버를 시작하지만, 멤버 readiness에 그룹 HTTP를 묶지 않는다. 그룹이 내려가도 멤버가 빈 페이지와 없는 멤버를 처리하고, 조합이 필요한 요청만 계약에 따라 실패해야 한다. `depends_on`은 기동 순서일 뿐 실행 중 호출을 보장하지 않는다. [Compose 기동 순서](https://docs.docker.com/compose/how-tos/startup-order/), [Spring Boot 상태 그룹](https://docs.spring.io/spring-boot/reference/actuator/endpoints.html)
+
+## 스키마, 집계와 성능 증거
+
+멤버 DB는 `members`, 그룹 DB는 `member_groups`와 `group_memberships`를 소유한다. 멤버당 하나의 소속은 그룹 DB 안의 `member_id` 기본 키로 막고, 그룹 외래 키는 같은 DB에서만 적용한다. 두 DB 사이에는 외래 키, 직접 조인 또는 단일 스냅샷이 없다. 그룹 전체 수와 조회된 소속은 그룹 DB 안에서 한 SQL 문으로 읽는다. 상세한 [ERD와 실행 SQL](database.md), [네 API와 시퀀스](api.md)를 기준으로 확인한다.
+
+=================== api.md ===================
+# API 계약과 요청 흐름
+
+모든 성공 응답은 `200 OK`, `application/json`이다. 모든 시간 문자열은 UTC `yyyy-MM-dd HH:mm`이다. 경로와 필드 이름, 대소문자는 고정한다. 응답의 성공 예시는 [실행 요청](../project-template/requests.http)의 고정 데이터에 대응한다.
+
+그룹 미소속의 공개 오류 처리와 전체 인원 의미는 [사용자가 확정한 D01 및 D02](decisions.md)를 따른다.
+
+[멤버 OpenAPI](../project-template/member-service/src/main/resources/static/openapi.json)와 [그룹 OpenAPI](../project-template/group-service/src/main/resources/static/openapi.json)는 각각 담당 서비스의 `/openapi.json`으로 제공한다. 두 문서를 서로의 실행 JAR에 함께 싣지 않는다.
+
+## UC01. 멤버 목록
+
+`GET /api/members?page=0&size=2&sort=asc`
+
+| 입력 | 기본값과 제약 |
+|---|---|
+| `page` | 0부터 시작하는 정수. 기본 0. 허용 상한은 `Int.MAX_VALUE`. |
+| `size` | 1에서 50 사이 정수. 기본 20. |
+| `sort` | `asc` 또는 `desc`. 기본 `asc`. 대소문자 차이는 허용한다. |
+| 다른 필드와 다중 값 | 문서화되지 않은 쿼리 이름, 중복 스칼라 값, 빈 값은 400. `sortBy`는 제공하지 않는다. |
+
+```json
+{
+  "members": [
+    {"id": "m001", "name": "Alex", "group": "Design", "permission": "Editor"},
+    {"id": "m002", "name": "Alex", "group": "Design", "permission": "Viewer"}
+  ]
+}
+```
+
+데이터가 없거나 페이지 범위를 넘으면 `{"members":[]}`를 반환하고 내부 API를 호출하지 않는다. 공개 응답에 총 개수, 그룹 ID, 날짜, 이메일은 추가하지 않는다. 멤버 ID를 비교 키로 사용해 같은 이름을 안정적으로 정렬한다. UTF-8과 PostgreSQL의 `C` 정렬을 고정하며 사람이 사용하는 언어별 사전 정렬은 제공하지 않는다.
+
+```mermaid
+sequenceDiagram
+    participant U as 사용자
+    participant M as MemberQueries
+    participant D as Member DB
+    participant G as Group HTTP
+    U->>M: GET /api/members (page, size, sort)
+    M->>D: 이름과 ID로 정렬하고 한 페이지 조회
+    D-->>M: 정렬된 멤버 ID와 이름
+    alt 빈 페이지
+        M-->>U: 200 빈 목록
+    else 결과 있음
+        M->>G: GET /api/groups/summary (페이지의 ID들)
+        alt 요약이 모두 유효함
+            G-->>M: 여러 그룹과 소속 권한
+            M-->>U: 멤버 페이지 순서대로 조합
+        else 누락, 잘못된 응답 또는 통신 실패
+            G-->>M: 실패 또는 불완전한 응답
+            M-->>U: 502, 503 또는 504
+        end
+    end
+```
+
+## UC02. 멤버 상세
+
+`GET /api/member?id=m001`
+
+```json
+{
+  "id": "m001",
+  "name": "Alex",
+  "email": "alex@example.invalid",
+  "address": "Seoul, Demo Street",
+  "registeredDate": "2026-08-15 13:00",
+  "group": {
+    "id": "g001",
+    "name": "Design",
+    "registeredDate": "2026-08-16 09:30",
+    "pricing": "Premium",
+    "permission": "Editor"
+  }
+}
+```
+
+`id`는 하나의 값이어야 한다. 모든 멤버 ID는 ASCII 영문 대소문자, 숫자, 밑줄, 하이픈으로 이루어진 1에서 64자 문자열이다. 유효하지만 멤버 DB에 없는 ID는 `404 MEMBER_NOT_FOUND`이다. 멤버가 없으면 그룹 호출을 하지 않는다. 멤버가 있으면 그룹 응답의 `memberId`가 요청값과 같은지 확인하고 공개 DTO로 변환한다. 기본 정보가 존재하므로 그룹 소속을 못 찾는 경우를 공개 멤버 404로 바꾸지 않는다.
+
+```mermaid
+sequenceDiagram
+    participant U as 사용자
+    participant M as MemberQueries
+    participant D as Member DB
+    participant G as Group HTTP
+    U->>M: GET /api/member?id=m001
+    M->>D: 멤버 기본 정보 조회
+    alt 멤버 없음
+        D-->>M: 결과 없음
+        M-->>U: 404 MEMBER_NOT_FOUND
+    else 멤버 있음
+        D-->>M: 기본 정보, DB 연결 반환
+        M->>G: GET /api/group?memberId=m001
+        alt 유효한 소속
+            G-->>M: 그룹과 권한, 가입 시각
+            M-->>U: 200 상세
+        else 소속 없음, 잘못된 응답 또는 통신 실패
+            G-->>M: 오류
+            M-->>U: 502, 503 또는 504
+        end
+    end
+```
+
+## UC03. 그룹 요약
+
+`GET /api/groups/summary?memberIds=m001&memberIds=m003`
+
+```json
+{
+  "groups": [
+    {
+      "groupId": "g001",
+      "groupName": "Design",
+      "totalMemberCount": 3,
+      "members": [{"memberId": "m001", "permission": "Editor"}]
+    },
+    {
+      "groupId": "g002",
+      "groupName": "Review",
+      "totalMemberCount": 1,
+      "members": [{"memberId": "m003", "permission": "Admin"}]
+    }
+  ]
+}
+```
+
+`memberIds`를 반복하는 쿼리 문자열을 받는다. 1개 이상, 중복 제거 전 최대 50개다. 쉼표 목록과 빈 값은 지원하지 않는다. 중복 ID는 입력 검증 후 한 번만 조회하고, 유효하지만 매칭되지 않은 ID는 요약에서 제외한다. 모두 미매칭이면 `{"groups":[]}`다. 그룹의 순서는 그룹 ID, 각 그룹 내 멤버는 멤버 ID 오름차순이다. `totalMemberCount`는 전체 인원이며, `members`는 요청에 해당하는 소속만 내보낸다. 외부 멤버 목록에서 매칭 누락을 검증하는 책임은 소비자에게 있다.
+
+ID 문자에는 URL 인코딩이 필요한 문자가 없다. 이름과 구분자를 포함해 ID 50개를 전달해도 쿼리 문자열은 4KB 미만이다. 운영 프록시의 상한은 배포 환경에서 따로 확인한다.
+
+```mermaid
+sequenceDiagram
+    participant C as 멤버 서비스 또는 내부 호출자
+    participant G as GroupQueries
+    participant D as Group DB
+    C->>G: GET /api/groups/summary (memberIds)
+    G->>D: 요청 소속과 해당 그룹별 전체 수를 한 SQL로 조회
+    D-->>G: 그룹, 전체 수, 매칭된 멤버와 권한
+    G-->>C: 그룹별로 묶은 200 응답
+```
+
+## UC04. 그룹 상세
+
+`GET /api/group?memberId=m001`
+
+```json
+{
+  "memberId": "m001",
+  "groupId": "g001",
+  "groupName": "Design",
+  "registeredDate": "2026-08-16 09:30",
+  "pricing": "Premium",
+  "permission": "Editor"
+}
+```
+
+`memberId`를 하나 받고 자기 DB에서 소속과 그룹을 조인한다. 매칭이 없으면 `404 GROUP_MEMBERSHIP_NOT_FOUND`를 반환한다. 그룹 API는 멤버 DB를 호출하거나 직접 읽지 않으므로 존재하지 않는 멤버와 소속이 없는 멤버를 구별할 수 없다. `pricing`은 그룹, `permission`은 해당 소속이 가진 값이다.
+
+```mermaid
+sequenceDiagram
+    participant C as 멤버 서비스 또는 내부 호출자
+    participant G as GroupQueries
+    participant D as Group DB
+    C->>G: GET /api/group (memberId)
+    G->>D: 멤버 ID 기준 소속 및 그룹 상세 조회
+    D-->>G: 상세 한 행 또는 없음
+    G-->>C: 200 상세 또는 404 소속 없음
+```
+
+## 오류와 계약 검사
+
+프레임워크가 만든 예외 메시지나 하위 응답 본문은 사용자에게 반환하지 않는다. 업무 오류에는 Spring `ProblemDetail`을 사용하고 `code`를 확장 필드로 고정한다. 예를 들면 `type: "about:blank"`, `title: "Bad Request"`, `status: 400`, `code: "INVALID_REQUEST"`와 입력 범위를 안내하는 일반 메시지다.
+
+| 조건 | 계약 |
+|---|---|
+| 입력 파싱 실패, 범위 위반, 알 수 없는 쿼리 이름 | 호출한 서비스에서 400 `INVALID_REQUEST`. |
+| 자기 DB에 멤버 없음 | 멤버 상세에서 404 `MEMBER_NOT_FOUND`. |
+| 자기 DB에 그룹 소속 없음 | 그룹 상세에서 404 `GROUP_MEMBERSHIP_NOT_FOUND`. |
+| 멤버가 존재하는데 그룹 응답에서 요청한 ID가 누락됨 | 멤버 서비스에서 502 `GROUP_DATA_INCONSISTENT`. 그룹 상세는 정의된 404 코드만 이 경우로 분류한다. |
+| 예상과 다른 하위 HTTP 상태, 잘못된 JSON, 알 수 없는 열거값, 예상 외 그룹 또는 멤버 ID, 중복 멤버 및 그룹, 유효하지 않은 전체 수, 본문 없음 | 멤버 서비스에서 502 `GROUP_BAD_RESPONSE`. 예상 외 상태의 예는 잘못된 URL의 404, 그룹 DB 오류의 5xx다. |
+| 연결 불가, 연결 중단 또는 그룹 서비스에서 확인된 `503 DATA_STORE_UNAVAILABLE` | 멤버 서비스에서 503 `GROUP_UNAVAILABLE`. 알 수 없는 오류 계약은 502다. |
+| 연결 또는 응답 시간 초과 | 멤버 서비스에서 504 `GROUP_TIMEOUT`. |
+| 자체 DB 연결 실패, 기타 내부 오류 | 해당 서비스의 503 `DATA_STORE_UNAVAILABLE` 또는 500 `INTERNAL_ERROR`. 연결 오류와 SQL 결함을 구별한다. |
+
+기본 `group.base-url`은 `http://group-service:8080`이다. 이 호스트는 Compose 내부 DNS 이름이다. 연결 대기 250ms, 응답 대기 800ms를 기본값으로 둔다. 실제 클라이언트에서 헤더 지연과 본문 지연에 어떻게 적용되는지 테스트한다. 단위 테스트가 이 수치 안팎의 좁은 시간 간격에 의존하지 않게, 테스트 대기 시간은 설정으로 분리한다. 애플리케이션 재시도, 권한 캐시, 리다이렉트는 구현하지 않는다.
+
+=================== database.md ===================
+# PostgreSQL ERD, SQL과 인덱스 검증
+
+관계도는 [ERD](../project-template/docs/ERD.md)에 두고, 실제 PostgreSQL에 적용할 DDL 및 시드와 조회 SQL은 서비스별 리소스에 둔다. 문서에 SQL을 다시 붙여 두지 않아 뒤처지는 사본을 만들지 않는다.
+
+| 범위 | 실제 적용할 리소스 |
+|---|---|
+| 멤버 DB | [V1 스키마](../project-template/member-service/src/main/resources/db/migration/V1__member_schema.sql), [로컬 시드](../project-template/member-service/src/main/resources/db/demo/R__member_demo.sql) |
+| 멤버 목록 및 상세 | [오름차순](../project-template/member-service/src/main/resources/sql/read/member-page-asc.sql), [내림차순](../project-template/member-service/src/main/resources/sql/read/member-page-desc.sql), [기본 키 조회](../project-template/member-service/src/main/resources/sql/read/member-detail.sql) |
+| 그룹 DB | [V1 스키마](../project-template/group-service/src/main/resources/db/migration/V1__group_schema.sql), [로컬 시드](../project-template/group-service/src/main/resources/db/demo/R__group_demo.sql) |
+| 그룹 요약 및 상세 | [소속 배치 및 전체 인원](../project-template/group-service/src/main/resources/sql/read/group-summary.sql), [소속 기본 키와 그룹 조인](../project-template/group-service/src/main/resources/sql/read/group-detail.sql) |
+
+서로 다른 PostgreSQL 17.12 인스턴스에 같은 방식으로 적용한다. 초기 마이그레이션과 데모 시드는 각각 관리한다. Spring `NamedParameterJdbcTemplate`으로 실행하고, 검증된 정렬별 SQL 두 개 중 하나를 고른다. 멤버 ID는 두 위치에 같은 목록을 바인딩한다. 네트워크 요청에는 한 번만 보내고, 그룹 DB에서는 한 SQL 문에서 조회한 소속과 그 그룹의 전체 수를 구한다. 읽기 도중 타 서비스의 DB와 교차 조인하거나 공통 트랜잭션을 만들지 않는다.
+
+## 프로젝트에서 검증할 증거
+
+1. 두 DB를 격리된 볼륨에서 시작해 ERD의 PK, FK, CHECK와 인덱스가 실제 Flyway 결과에 존재하는지 확인한다. 다른 서비스의 테이블이 없는지, 그룹 DB만 중지해도 멤버 DB가 응답하는지 확인한다.
+2. 기본 시드를 다시 적용해도 중복이 없고, 볼륨을 유지한 재시작 후 행 수가 같은지 확인한다. 그룹 소속 중복, 없는 그룹 FK, 잘못된 권한과 과금 값은 실제 PostgreSQL에서 거부돼야 한다.
+3. 목록 양방향과 동명이인, 빈 페이지, 두 가입 시각, 사용자 확정 소속 누락 계약, 한 그룹에서 1명만 조회했을 때 전체 3명을 반환하는 경우를 통합 테스트한다.
+4. 기준 쿼리에 실제와 같은 바인딩으로 `EXPLAIN (ANALYZE, BUFFERS)`를 남긴다. 작은 데모에서 순차 스캔이 합리적인 경우를 인정한다. 10,000행에서 첫 페이지와 깊은 오프셋 및 그룹 ID 1개와 50개를 비교하고, 부하용 큰 데이터는 별도 프로젝트에서 검증한다. 단일 `(name, id)` B-tree는 동일 방향 두 열의 오름차순과 역방향 내림차순에 대응할 수 있다. 선택 여부와 비용은 실제 계획에서 확인한다. [PostgreSQL 인덱스 정렬](https://www.postgresql.org/docs/17/indexes-ordering.html), [EXPLAIN 문서](https://www.postgresql.org/docs/17/using-explain.html)
+5. ERD, 실제 스키마, SQL 시험, 인덱스 사용을 확인하면 [제출 전 V09](acceptance.md)를 완료한다. DB 측 비용과 두 JVM의 HTTP 지연을 서로 바꿔 부르지 않는다.
+
+[PostgreSQL 설계 단독 검증 코드](../evidence/PostgresDesignCheck.py)는 Compose로 DB 두 개만 띄운다. 실제 SQL 확인이 Spring 애플리케이션 빌드나 Flyway 및 HTTP 통합 확인을 대신하지는 않는다. 이전 H2 확인은 버전과 엔진을 비교한 역사 기록이다.
+
