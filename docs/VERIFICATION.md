@@ -167,7 +167,7 @@
 
 ## 최종 재현
 
-문서 커밋 `d3f285e`를 새 디렉터리에 복제해 처음부터 실행했습니다 (`docs/evidence/final-reproduction.txt`). 호스트의 Gradle 캐시와 Docker 레이어 캐시는 지우지 않았으므로 시간은 두 번째 실행 기준입니다.
+문서 커밋(현재 이력에서 `1b0b084`, 이력 정리 전 `d3f285e`)을 새 디렉터리에 복제해 처음부터 실행했습니다 (`docs/evidence/final-reproduction.txt`). 호스트의 Gradle 캐시와 Docker 레이어 캐시는 지우지 않았으므로 시간은 두 번째 실행 기준입니다.
 
 | 단계 | 결과 |
 |---|---|
