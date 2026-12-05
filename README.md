@@ -99,7 +99,7 @@ python3 scripts/smoke.py
 | `SPRING_DATASOURCE_URL` 등 | compose.yaml 참조 | 각 서비스의 자기 DB 접속. 값은 로컬 데모용 가상 값입니다. |
 | `SPRING_FLYWAY_LOCATIONS` | `classpath:db/migration,classpath:db/demo` (Compose) | 데모 시드는 Compose에서만 추가합니다. |
 
-설계와 결정은 [설계 문서](docs/DESIGN.md), 데이터 구조는 [ERD](docs/ERD.md), 실행 계획과 장애 재현은 [검증 기록](docs/VERIFICATION.md), 부하 측정은 [부하 검증](docs/LOAD_TEST.md)에 있습니다.
+설계와 결정은 [설계 문서](docs/DESIGN.md), 데이터 구조는 [ERD](docs/ERD.md), 실행 계획과 장애 재현은 [검증 기록](docs/VERIFICATION.md), 부하 측정은 [부하 검증](docs/LOAD_TEST.md)에 있습니다. 커서와 사전 집계를 도입할 조건은 [성능 개선 계획](docs/PERFORMANCE_ROADMAP.md)에 정리했습니다.
 
 ## AI 사용과 기록
 
