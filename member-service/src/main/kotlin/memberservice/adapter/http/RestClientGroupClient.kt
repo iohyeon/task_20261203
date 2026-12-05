@@ -12,6 +12,7 @@ import memberservice.query.Permission
 import memberservice.query.Pricing
 import org.slf4j.LoggerFactory
 import org.springframework.http.HttpHeaders
+import org.springframework.http.InvalidMediaTypeException
 import org.springframework.http.MediaType
 import org.springframework.http.client.JdkClientHttpRequestFactory
 import org.springframework.web.client.ResourceAccessException
@@ -74,13 +75,14 @@ class RestClientGroupClient private constructor(
             throw GroupBadResponse("unparseable JSON from group service", ex)
         }
 
-        fun isJson(): Boolean = contentType != null && MediaType.APPLICATION_JSON.isCompatibleWith(contentType) &&
-            contentType.subtype == MediaType.APPLICATION_JSON.subtype
+        private fun hasType(expected: MediaType): Boolean =
+            contentType != null && contentType.type.equals(expected.type, ignoreCase = true) &&
+                contentType.subtype.equals(expected.subtype, ignoreCase = true)
 
-        fun isProblem(): Boolean = contentType != null && MediaType.APPLICATION_PROBLEM_JSON.isCompatibleWith(contentType)
+        fun isJson(): Boolean = hasType(MediaType.APPLICATION_JSON)
 
         /** 문서화된 오류 계약은 application/problem+json으로만 인정한다. */
-        fun problemCode(): String? = if (!isProblem()) null else try {
+        fun problemCode(): String? = if (!hasType(MediaType.APPLICATION_PROBLEM_JSON)) null else try {
             json.readTree(body).get("code")?.takeIf { it.isString }?.asString()
         } catch (ex: RuntimeException) {
             null
@@ -114,6 +116,9 @@ class RestClientGroupClient private constructor(
         } catch (ex: BodyTooLarge) {
             log.warn("group response exceeded {} bytes", MAX_BODY_BYTES)
             throw GroupBadResponse(ex.message ?: "group response too large", ex)
+        } catch (ex: InvalidMediaTypeException) {
+            log.warn("group response has an invalid Content-Type")
+            throw GroupBadResponse("invalid Content-Type from group service", ex)
         } catch (ex: RestClientException) {
             throw GroupBadResponse("group call failed before a response was read", ex)
         }
