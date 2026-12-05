@@ -1,0 +1,65 @@
+== 2026-12-06 01:40:49 KST smoke (normal)
+HTTP 404 /api/member?id=unknown
+HTTP 200 /api/members?page=10&size=2
+/api/members?page=0&size=2&sort=asc: 504 instead of 200
+exit=1
+
+== raw responses
+-- GET /api/members?page=0&size=2&sort=asc
+{"detail":"The group service did not answer in time.","instance":"/api/members","status":504,"title":"Gateway Timeout","type":"about:blank","code":"GROUP_TIMEOUT"} [504 application/problem+json]
+-- GET /api/members?page=0&size=2&sort=desc
+{"members":[{"id":"m005","name":"Riley","group":"Sandbox","permission":"Editor"},{"id":"m004","name":"Morgan","group":"Design","permission":"Viewer"}]} [200 application/json]
+-- GET /api/members?page=10&size=2
+{"members":[]} [200 application/json]
+-- GET /api/member?id=m001
+{"id":"m001","name":"Alex","email":"alex@example.invalid","address":"Seoul, Demo Street","registeredDate":"2026-08-15 13:00","group":{"id":"g001","name":"Design","registeredDate":"2026-08-16 09:30","pricing":"Premium","permission":"Editor"}} [200 application/json]
+-- GET /api/member?id=unknown
+{"detail":"No member exists with the requested id.","instance":"/api/member","status":404,"title":"Not Found","type":"about:blank","code":"MEMBER_NOT_FOUND"} [404 application/problem+json]
+-- GET /api/members?sort=email
+{"detail":"Request parameters are outside the documented contract.","instance":"/api/members","status":400,"title":"Bad Request","type":"about:blank","code":"INVALID_REQUEST"} [400 application/problem+json]
+-- GET /api/members?page=0&size=2&page=1
+{"detail":"Request parameters are outside the documented contract.","instance":"/api/members","status":400,"title":"Bad Request","type":"about:blank","code":"INVALID_REQUEST"} [400 application/problem+json]
+-- internal from member container
+{"groups":[{"groupId":"g001","groupName":"Design","totalMemberCount":3,"members":[{"memberId":"m001","permission":"Editor"}]},{"groupId":"g002","groupName":"Review","totalMemberCount":1,"members":[{"memberId":"m003","permission":"Admin"}]}]} [200]
+{"memberId":"m001","groupId":"g001","groupName":"Design","registeredDate":"2026-08-16 09:30","pricing":"Premium","permission":"Editor"} [200]
+{"detail":"No group membership exists for the requested member.","instance":"/api/group","status":404,"title":"Not Found","type":"about:blank","code":"GROUP_MEMBERSHIP_NOT_FOUND"} [404]
+-- openapi
+member openapi [200]
+group openapi [200]
+
+== boundaries
+member-group-query-group-db-1 
+member-group-query-group-service-1 8080/tcp
+member-group-query-member-db-1 
+member-group-query-member-service-1 127.0.0.1:8080->8080/tcp
+host port 8080 listener:
+com.docke 127.0.0.1:8080
+member->group-db reachable?
+group-db: no DNS entry from member-service
+member-db resolves: 172.23.0.2
+networks:
+member-group-query_api internal=false
+member-group-query_group-storage internal=true
+member-group-query_member-storage internal=true
+volumes:
+member-group-query_group-data
+member-group-query_member-data
+flyway history:
+1|member schema|t
+|member demo|t
+1|group schema|t
+|group demo|t
+images:
+CONTAINER                             REPOSITORY                          TAG                 PLATFORM            IMAGE ID            SIZE                CREATED
+member-group-query-group-db-1         postgres                            17.12-bookworm      linux/amd64         1eff563f6c86        163MB               44 minutes ago
+member-group-query-group-service-1    member-group-query-group-service    latest              linux/amd64         091077de60e7        137MB               About a minute ago
+member-group-query-member-db-1        postgres                            17.12-bookworm      linux/amd64         1eff563f6c86        163MB               44 minutes ago
+member-group-query-member-service-1   member-group-query-member-service   latest              linux/amd64         62e6c28fbeea        137MB               About a minute ago
+postgres digest postgres@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7
+
+Error response from daemon: No such image: eclipse-temurin:25-jre-noble
+
+Error response from daemon: No such image: eclipse-temurin:25-jdk-noble
+runtime classpath check (member jar must not contain group classes):
+sh: 1: unzip: not found
+0

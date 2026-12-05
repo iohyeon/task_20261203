@@ -1,0 +1,27 @@
+== 2026-12-06 01:53:46 KST warm-up build: first calls with no prior traffic
+2026-12-05T16:53:26.712Z  INFO 1 --- [member-service] [           main] memberservice.StartupWarmUp              : warm-up /api/members -> 200
+2026-12-05T16:53:27.138Z  INFO 1 --- [member-service] [           main] memberservice.StartupWarmUp              : warm-up /api/member -> 404
+2026-12-05T16:53:08.893Z  INFO 1 --- [group-service] [           main] groupservice.StartupWarmUp               : warm-up /api/groups/summary -> 200
+2026-12-05T16:53:09.374Z  INFO 1 --- [group-service] [           main] groupservice.StartupWarmUp               : warm-up /api/group -> 404
+member list call 1: 0.205997s [200]
+member list call 2: 0.031443s [200]
+member list call 3: 0.042306s [200]
+member detail call 1: 0.219831s [200]
+restart round 1 first member list: 0.096858s [200]
+restart round 1 first member detail: 0.110366s [200]
+restart round 2 first member list: 0.130281s [200]
+restart round 2 first member detail: 0.088125s [200]
+restart round 3 first member list: 0.088189s [200]
+restart round 3 first member detail: 0.174987s [200]
+== smoke (normal)
+HTTP 404 /api/member?id=unknown
+HTTP 200 /api/members?page=10&size=2
+HTTP 200 /api/members?page=0&size=2&sort=asc
+HTTP 200 /api/members?page=0&size=2&sort=desc
+HTTP 400 /api/members?sort=email
+HTTP 200 /api/member?id=m001
+HTTP 200 /api/groups/summary?memberIds=m001&memberIds=m003
+HTTP 200 /api/group?memberId=m001
+HTTP 404 /api/group?memberId=unknown
+All four API contracts verified
+exit=0

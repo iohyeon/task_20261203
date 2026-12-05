@@ -26,6 +26,23 @@ def get(base, path, expected_status):
     return validate_response(path, expected_status, status, content_type, result)
 
 
+def get_outage(base, path):
+    """그룹 장애 중 허용되는 503 또는 504를 받고 어느 쪽이었는지 출력한다."""
+    url = base.rstrip("/") + path
+    try:
+        with opener.open(url, timeout=5) as response:
+            raise SystemExit(f"{path}: {response.status} while the group service is down")
+    except HTTPError as error:
+        with error:
+            status = error.code
+            content_type = error.headers.get_content_type()
+            result = json.load(error)
+    expect(status in (503, 504), f"{path}: {status} instead of 503 or 504")
+    expect(content_type.split(";", 1)[0] == "application/problem+json", f"{path}: unexpected content type")
+    print(f"HTTP {status} {path} ({result.get('code')})")
+    return result
+
+
 def get_group(path, expected_status):
     command = [
         "docker", "compose", "exec", "-T", "member-service",
@@ -64,10 +81,11 @@ def main():
     expect(empty == {"members": []}, "expected empty page")
 
     if args.group_down:
-        detail = get(member, "/api/member?id=m001", 503)
-        expect(detail["code"] == "GROUP_UNAVAILABLE", "wrong group unavailable code")
-        page = get(member, "/api/members?page=0&size=2", 503)
-        expect(page["code"] == "GROUP_UNAVAILABLE", "wrong group unavailable code on list")
+        # 컨테이너가 사라진 직후에는 DNS 이름이 풀리지 않아 503 GROUP_UNAVAILABLE이 나온다.
+        # 네트워크가 정리되는 짧은 순간에는 연결 시간 초과로 504 GROUP_TIMEOUT이 먼저 나올 수 있다.
+        for path in ("/api/member?id=m001", "/api/members?page=0&size=2"):
+            result = get_outage(member, path)
+            expect(result["code"] in {"GROUP_UNAVAILABLE", "GROUP_TIMEOUT"}, f"{path}: unexpected outage code")
         print("Group outage behavior verified")
         return
 

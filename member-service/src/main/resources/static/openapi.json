@@ -77,8 +77,10 @@
                   "problem": {
                     "value": {
                       "type": "about:blank",
-                      "title": "잘못된 요청",
+                      "title": "Bad Request",
                       "status": 400,
+                      "detail": "Request parameters are outside the documented contract.",
+                      "instance": "/api/members",
                       "code": "INVALID_REQUEST"
                     }
                   }
@@ -97,8 +99,10 @@
                   "problem": {
                     "value": {
                       "type": "about:blank",
-                      "title": "내부 오류",
+                      "title": "Internal Server Error",
                       "status": 500,
+                      "detail": "The request could not be completed.",
+                      "instance": "/api/members",
                       "code": "INTERNAL_ERROR"
                     }
                   }
@@ -119,6 +123,8 @@
                       "type": "about:blank",
                       "title": "Bad Gateway",
                       "status": 502,
+                      "detail": "The group service has no membership for an existing member.",
+                      "instance": "/api/members",
                       "code": "GROUP_DATA_INCONSISTENT"
                     }
                   },
@@ -127,6 +133,8 @@
                       "type": "about:blank",
                       "title": "Bad Gateway",
                       "status": 502,
+                      "detail": "The group service answered outside its contract.",
+                      "instance": "/api/members",
                       "code": "GROUP_BAD_RESPONSE"
                     }
                   }
@@ -140,6 +148,28 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "groupUnavailable": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Service Unavailable",
+                      "status": 503,
+                      "detail": "The group service is not reachable.",
+                      "instance": "/api/members",
+                      "code": "GROUP_UNAVAILABLE"
+                    }
+                  },
+                  "ownStore": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Service Unavailable",
+                      "status": 503,
+                      "detail": "The data store is not reachable.",
+                      "instance": "/api/members",
+                      "code": "DATA_STORE_UNAVAILABLE"
+                    }
+                  }
                 }
               }
             }
@@ -155,8 +185,10 @@
                   "problem": {
                     "value": {
                       "type": "about:blank",
-                      "title": "그룹 조회 시간 초과",
+                      "title": "Gateway Timeout",
                       "status": 504,
+                      "detail": "The group service did not answer in time.",
+                      "instance": "/api/members",
                       "code": "GROUP_TIMEOUT"
                     }
                   }
@@ -208,8 +240,10 @@
                   "problem": {
                     "value": {
                       "type": "about:blank",
-                      "title": "잘못된 요청",
+                      "title": "Bad Request",
                       "status": 400,
+                      "detail": "Request parameters are outside the documented contract.",
+                      "instance": "/api/member",
                       "code": "INVALID_REQUEST"
                     }
                   }
@@ -228,8 +262,10 @@
                   "problem": {
                     "value": {
                       "type": "about:blank",
-                      "title": "멤버가 없음",
+                      "title": "Not Found",
                       "status": 404,
+                      "detail": "No member exists with the requested id.",
+                      "instance": "/api/member",
                       "code": "MEMBER_NOT_FOUND"
                     }
                   }
@@ -248,8 +284,10 @@
                   "problem": {
                     "value": {
                       "type": "about:blank",
-                      "title": "내부 오류",
+                      "title": "Internal Server Error",
                       "status": 500,
+                      "detail": "The request could not be completed.",
+                      "instance": "/api/member",
                       "code": "INTERNAL_ERROR"
                     }
                   }
@@ -270,6 +308,8 @@
                       "type": "about:blank",
                       "title": "Bad Gateway",
                       "status": 502,
+                      "detail": "The group service has no membership for an existing member.",
+                      "instance": "/api/member",
                       "code": "GROUP_DATA_INCONSISTENT"
                     }
                   },
@@ -278,6 +318,8 @@
                       "type": "about:blank",
                       "title": "Bad Gateway",
                       "status": 502,
+                      "detail": "The group service answered outside its contract.",
+                      "instance": "/api/member",
                       "code": "GROUP_BAD_RESPONSE"
                     }
                   }
@@ -291,6 +333,28 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "groupUnavailable": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Service Unavailable",
+                      "status": 503,
+                      "detail": "The group service is not reachable.",
+                      "instance": "/api/member",
+                      "code": "GROUP_UNAVAILABLE"
+                    }
+                  },
+                  "ownStore": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Service Unavailable",
+                      "status": 503,
+                      "detail": "The data store is not reachable.",
+                      "instance": "/api/member",
+                      "code": "DATA_STORE_UNAVAILABLE"
+                    }
+                  }
                 }
               }
             }
@@ -306,8 +370,10 @@
                   "problem": {
                     "value": {
                       "type": "about:blank",
-                      "title": "그룹 조회 시간 초과",
+                      "title": "Gateway Timeout",
                       "status": 504,
+                      "detail": "The group service did not answer in time.",
+                      "instance": "/api/member",
                       "code": "GROUP_TIMEOUT"
                     }
                   }
@@ -346,6 +412,14 @@
           },
           "code": {
             "type": "string"
+          },
+          "detail": {
+            "type": "string",
+            "description": "입력값이나 하위 응답을 담지 않는 일반 설명입니다."
+          },
+          "instance": {
+            "type": "string",
+            "description": "요청 경로입니다."
           }
         }
       },

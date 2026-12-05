@@ -1,0 +1,86 @@
+=== 2026-12-06 02:06:58 KST load project skew=on
+up exit=0 after 41s
+memberships|10005
+largest group|bench-g0001|1000
+distinct groups|103
+members|10005
+-- first page ids and their groups
+m001,m002,bench-m000001,bench-m000002,bench-m000003,bench-m000004,bench-m000005,bench-m000006,bench-m000007,bench-m000008,bench-m000009,bench-m000010,bench-m000011,bench-m000012,bench-m000013,bench-m000014,bench-m000015,bench-m000016,bench-m000017,bench-m000018
+bench-g0001|18
+g001|2
+-- explain: first page (20), summary with the 20 first-page ids
+-- explain: deep page offset 9980, summary with 50 ids
+<scratch>/load-on/explain-deep-page-50ids.txt:== versi
+<scratch>/load-on/explain-deep-page-50ids.txt:== membe
+<scratch>/load-on/explain-deep-page-50ids.txt:   ->  I
+<scratch>/load-on/explain-deep-page-50ids.txt: Executi
+<scratch>/load-on/explain-deep-page-50ids.txt:== membe
+<scratch>/load-on/explain-deep-page-50ids.txt:   ->  I
+<scratch>/load-on/explain-deep-page-50ids.txt: Executi
+<scratch>/load-on/explain-deep-page-50ids.txt:== membe
+<scratch>/load-on/explain-deep-page-50ids.txt: Index S
+<scratch>/load-on/explain-deep-page-50ids.txt: Executi
+<scratch>/load-on/explain-deep-page-50ids.txt:== group
+<scratch>/load-on/explain-deep-page-50ids.txt:        
+<scratch>/load-on/explain-deep-page-50ids.txt:        
+<scratch>/load-on/explain-deep-page-50ids.txt:        
+<scratch>/load-on/explain-deep-page-50ids.txt:        
+<scratch>/load-on/explain-deep-page-50ids.txt: Executi
+<scratch>/load-on/explain-deep-page-50ids.txt:== group
+<scratch>/load-on/explain-deep-page-50ids.txt:   ->  S
+<scratch>/load-on/explain-deep-page-50ids.txt:        
+<scratch>/load-on/explain-deep-page-50ids.txt: Executi
+<scratch>/load-on/explain-first-page.txt:== versions
+<scratch>/load-on/explain-first-page.txt:== member pag
+<scratch>/load-on/explain-first-page.txt:   ->  Index 
+<scratch>/load-on/explain-first-page.txt: Execution Ti
+<scratch>/load-on/explain-first-page.txt:== member pag
+<scratch>/load-on/explain-first-page.txt:   ->  Index 
+<scratch>/load-on/explain-first-page.txt: Execution Ti
+<scratch>/load-on/explain-first-page.txt:== member det
+<scratch>/load-on/explain-first-page.txt: Index Scan u
+<scratch>/load-on/explain-first-page.txt: Execution Ti
+<scratch>/load-on/explain-first-page.txt:== group summ
+<scratch>/load-on/explain-first-page.txt:             
+<scratch>/load-on/explain-first-page.txt:             
+<scratch>/load-on/explain-first-page.txt:             
+<scratch>/load-on/explain-first-page.txt:         ->  
+<scratch>/load-on/explain-first-page.txt: Execution Ti
+<scratch>/load-on/explain-first-page.txt:== group deta
+<scratch>/load-on/explain-first-page.txt:   ->  Seq Sc
+<scratch>/load-on/explain-first-page.txt:         ->  
+<scratch>/load-on/explain-first-page.txt: Execution Ti
+-- warm-up and smoke on load stack
+expected empty page
+-- k6 warmup
+http_req_duration: count=100 p50=22.1 p95=58.6 p99=127.5 max=155.5
+member_list_ms: count=70 p50=23.9 p95=59.0 p99=87.6 max=127.2
+member_detail_ms: count=30 p50=18.0 p95=34.8 p99=121.4 max=155.5
+http_req_failed rate= 0 checks rate= 1 dropped_iterations= 0 iterations= 100
+-- k6 mixed-r20-p0
+http_req_duration: count=601 p50=9.7 p95=19.4 p99=34.3 max=72.5
+member_list_ms: count=421 p50=10.0 p95=20.1 p99=40.7 max=72.5
+member_detail_ms: count=180 p50=9.2 p95=16.9 p99=23.1 max=32.9
+http_req_failed rate= 0 checks rate= 1 dropped_iterations= 0 iterations= 601
+-- k6 list-r20-p0
+http_req_duration: count=601 p50=8.3 p95=20.7 p99=52.5 max=102.2
+member_list_ms: count=601 p50=8.3 p95=20.7 p99=52.5 max=102.2
+http_req_failed rate= 0 checks rate= 1 dropped_iterations= 0 iterations= 601
+-- k6 list-r20-p499
+http_req_duration: count=601 p50=7.8 p95=10.6 p99=16.8 max=44.9
+member_list_ms: count=601 p50=7.8 p95=10.6 p99=16.8 max=44.9
+http_req_failed rate= 0 checks rate= 1 dropped_iterations= 0 iterations= 601
+-- k6 list-r50-p0
+http_req_duration: count=1501 p50=6.5 p95=11.3 p99=36.2 max=67.3
+member_list_ms: count=1501 p50=6.5 p95=11.3 p99=36.2 max=67.3
+http_req_failed rate= 0 checks rate= 1 dropped_iterations= 0 iterations= 1501
+-- k6 list-r50-p499
+http_req_duration: count=1501 p50=7.6 p95=13.3 p99=23.1 max=62.9
+member_list_ms: count=1501 p50=7.6 p95=13.3 p99=23.1 max=62.9
+http_req_failed rate= 0 checks rate= 1 dropped_iterations= 0 iterations= 1501
+member-group-load-member-service-1 cpu=0.14% mem=337.4MiB / 7.655GiB
+member-group-load-group-service-1 cpu=0.21% mem=349.7MiB / 7.655GiB
+member-group-load-group-db-1 cpu=0.00% mem=47.7MiB / 7.655GiB
+member-group-load-member-db-1 cpu=0.02% mem=47.39MiB / 7.655GiB
+=== 2026-12-06 02:11:09 KST load done skew=on
+load-on-exit=0

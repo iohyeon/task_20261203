@@ -58,8 +58,10 @@
                   "problem": {
                     "value": {
                       "type": "about:blank",
-                      "title": "잘못된 요청",
+                      "title": "Bad Request",
                       "status": 400,
+                      "detail": "Request parameters are outside the documented contract.",
+                      "instance": "/api/groups/summary",
                       "code": "INVALID_REQUEST"
                     }
                   }
@@ -78,8 +80,10 @@
                   "problem": {
                     "value": {
                       "type": "about:blank",
-                      "title": "내부 오류",
+                      "title": "Internal Server Error",
                       "status": 500,
+                      "detail": "The request could not be completed.",
+                      "instance": "/api/groups/summary",
                       "code": "INTERNAL_ERROR"
                     }
                   }
@@ -98,8 +102,10 @@
                   "problem": {
                     "value": {
                       "type": "about:blank",
-                      "title": "자체 저장소에 연결할 수 없음",
+                      "title": "Service Unavailable",
                       "status": 503,
+                      "detail": "The data store is not reachable.",
+                      "instance": "/api/groups/summary",
                       "code": "DATA_STORE_UNAVAILABLE"
                     }
                   }
@@ -151,8 +157,10 @@
                   "problem": {
                     "value": {
                       "type": "about:blank",
-                      "title": "잘못된 요청",
+                      "title": "Bad Request",
                       "status": 400,
+                      "detail": "Request parameters are outside the documented contract.",
+                      "instance": "/api/group",
                       "code": "INVALID_REQUEST"
                     }
                   }
@@ -171,8 +179,10 @@
                   "problem": {
                     "value": {
                       "type": "about:blank",
-                      "title": "그룹 소속이 없음",
+                      "title": "Not Found",
                       "status": 404,
+                      "detail": "No group membership exists for the requested member.",
+                      "instance": "/api/group",
                       "code": "GROUP_MEMBERSHIP_NOT_FOUND"
                     }
                   }
@@ -191,8 +201,10 @@
                   "problem": {
                     "value": {
                       "type": "about:blank",
-                      "title": "내부 오류",
+                      "title": "Internal Server Error",
                       "status": 500,
+                      "detail": "The request could not be completed.",
+                      "instance": "/api/group",
                       "code": "INTERNAL_ERROR"
                     }
                   }
@@ -211,8 +223,10 @@
                   "problem": {
                     "value": {
                       "type": "about:blank",
-                      "title": "자체 저장소에 연결할 수 없음",
+                      "title": "Service Unavailable",
                       "status": 503,
+                      "detail": "The data store is not reachable.",
+                      "instance": "/api/group",
                       "code": "DATA_STORE_UNAVAILABLE"
                     }
                   }
@@ -251,6 +265,14 @@
           },
           "code": {
             "type": "string"
+          },
+          "detail": {
+            "type": "string",
+            "description": "입력값이나 하위 응답을 담지 않는 일반 설명입니다."
+          },
+          "instance": {
+            "type": "string",
+            "description": "요청 경로입니다."
           }
         }
       },

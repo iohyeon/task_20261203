@@ -1,0 +1,19 @@
+== 2026-12-06 02:06:50 KST group-db stop on load stack: which logger prints a stack trace?
+internal detail [503]
+group readiness [503]
+2026-12-05T17:06:51.901Z  WARN 1 --- [group-service] [l-1:housekeeper] com.zaxxer.hikari.pool.PoolBase          : HikariPool-1 - Failed to validate connection org.postgresql.jdbc.PgConnection@30a2c9c0
+2026-12-05T17:06:52.830Z  WARN 1 --- [group-service] [nio-8080-exec-9] com.zaxxer.hikari.pool.PoolBase          : HikariPool-1 - Failed to validate connection org.postgresql.jdbc.PgConnection@30c01c37
+2026-12-05T17:06:52.833Z  WARN 1 --- [group-service] [nio-8080-exec-9] com.zaxxer.hikari.pool.PoolBase          : HikariPool-1 - Failed to validate connection org.postgresql.jdbc.PgConnection@1c2c2b82
+2026-12-05T17:06:52.834Z  WARN 1 --- [group-service] [nio-8080-exec-9] com.zaxxer.hikari.pool.PoolBase          : HikariPool-1 - Failed to validate connection org.postgresql.jdbc.PgConnection@24ea57 (
+2026-12-05T17:06:52.835Z  WARN 1 --- [group-service] [nio-8080-exec-9] com.zaxxer.hikari.pool.PoolBase          : HikariPool-1 - Failed to validate connection org.postgresql.jdbc.PgConnection@3d9ec78f
+2026-12-05T17:06:52.837Z  WARN 1 --- [group-service] [nio-8080-exec-9] com.zaxxer.hikari.pool.PoolBase          : HikariPool-1 - Failed to validate connection org.postgresql.jdbc.PgConnection@6ce6799e
+2026-12-05T17:06:52.838Z  WARN 1 --- [group-service] [nio-8080-exec-9] com.zaxxer.hikari.pool.PoolBase          : HikariPool-1 - Failed to validate connection org.postgresql.jdbc.PgConnection@11eb2fbb
+2026-12-05T17:06:52.839Z  WARN 1 --- [group-service] [nio-8080-exec-9] com.zaxxer.hikari.pool.PoolBase          : HikariPool-1 - Failed to validate connection org.postgresql.jdbc.PgConnection@36ba1983
+2026-12-05T17:06:52.840Z  WARN 1 --- [group-service] [nio-8080-exec-9] com.zaxxer.hikari.pool.PoolBase          : HikariPool-1 - Failed to validate connection org.postgresql.jdbc.PgConnection@7d531264
+2026-12-05T17:06:52.841Z  WARN 1 --- [group-service] [nio-8080-exec-9] com.zaxxer.hikari.pool.PoolBase          : HikariPool-1 - Failed to validate connection org.postgresql.jdbc.PgConnection@22a6aed9
+2026-12-05T17:06:53.195Z  WARN 1 --- [group-service] [nio-8080-exec-9] groupservice.api.ProblemHandler          : group store unavailable: CannotGetJdbcConnectionException
+2026-12-05T17:06:53.229Z  WARN 1 --- [group-service] [nio-8080-exec-8] o.s.b.j.h.DataSourceHealthIndicator      : DataSource health check failed
+2026-12-05T17:06:53.803Z  WARN 1 --- [group-service] [nio-8080-exec-3] o.s.b.j.h.DataSourceHealthIndicator      : DataSource health check failed
+2026-12-05T17:06:56.646Z  WARN 1 --- [group-service] [nio-8080-exec-6] o.s.b.j.h.DataSourceHealthIndicator      : DataSource health check failed
+-- exception header lines in last 30s:
+   3 org.springframework.jdbc.CannotGetJdbcConnectionException: Failed to obtain JDBC Connection

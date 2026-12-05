@@ -1,0 +1,57 @@
+== 2026-12-06 02:14:14 KST final clean clone d3f285e
+gradlew mode -rwxr-xr-x@
+distributionSha256Sum=0d585f69da091fc5b2beced877feab55a3064d43b8a1d46aeb07996b0915e0e0
+-- gradlew --version
+Gradle 9.3.0
+Launcher JVM:  21.0.8 (Microsoft 21.0.8+9-LTS)
+-- clean build
+> Task :group-service:bootJar
+> Task :member-service:bootJar
+> Task :group-service:testClasses
+> Task :group-service:test
+> Task :member-service:testClasses
+> Task :member-service:test
+BUILD SUCCESSFUL in 1m 22s
+
+real	1m23.505s
+user	0m2.165s
+sys	0m0.613s
+31379944 group-service/build/libs/group-service.jar
+31599310 member-service/build/libs/member-service.jar
+junit totals: tests=48 failures=0 errors=0
+-- compose up --build --wait
+ Container member-group-query-group-db-1  Healthy
+ Container member-group-query-member-db-1  Healthy
+ Container member-group-query-group-service-1  Healthy
+ Container member-group-query-group-db-1  Healthy
+ Container member-group-query-member-db-1  Healthy
+ Container member-group-query-group-service-1  Healthy
+ Container member-group-query-member-service-1  Healthy
+
+real	0m33.834s
+user	0m0.534s
+sys	0m0.658s
+member-group-query-group-db-1 healthy 
+member-group-query-group-service-1 healthy 8080/tcp
+member-group-query-member-db-1 healthy 
+member-group-query-member-service-1 healthy 127.0.0.1:8080->8080/tcp
+-- smoke
+HTTP 404 /api/member?id=unknown
+HTTP 200 /api/members?page=10&size=2
+HTTP 200 /api/members?page=0&size=2&sort=asc
+HTTP 200 /api/members?page=0&size=2&sort=desc
+HTTP 400 /api/members?sort=email
+HTTP 200 /api/member?id=m001
+HTTP 200 /api/groups/summary?memberIds=m001&memberIds=m003
+HTTP 200 /api/group?memberId=m001
+HTTP 404 /api/group?memberId=unknown
+All four API contracts verified
+smoke exit=0
+-- group down smoke
+HTTP 404 /api/member?id=unknown
+HTTP 200 /api/members?page=10&size=2
+/api/member?id=m001: 504 instead of 503
+exit=1
+All four API contracts verified
+== 2026-12-06 02:16:30 KST done
+final-exit=0

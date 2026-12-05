@@ -1,0 +1,119 @@
+== versions
+PostgreSQL 17.12 (Debian 17.12-1.pgdg12+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit
+10005
+10005
+
+== member page asc (size=20 offset=9980)
+                                                                    QUERY PLAN                                                                     
+---------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=397.37..398.16 rows=20 width=23) (actual time=1.981..1.986 rows=20 loops=1)
+   Buffers: shared hit=62
+   ->  Index Only Scan using idx_members_name_id on members  (cost=0.29..398.36 rows=10005 width=23) (actual time=0.036..1.557 rows=10000 loops=1)
+         Heap Fetches: 0
+         Buffers: shared hit=62
+ Planning:
+   Buffers: shared hit=84
+ Planning Time: 0.275 ms
+ Execution Time: 2.004 ms
+(9 rows)
+
+
+== member page desc (size=20 offset=9980)
+                                                                         QUERY PLAN                                                                         
+------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=397.37..398.16 rows=20 width=23) (actual time=1.966..1.970 rows=20 loops=1)
+   Buffers: shared hit=62
+   ->  Index Only Scan Backward using idx_members_name_id on members  (cost=0.29..398.36 rows=10005 width=23) (actual time=0.054..1.486 rows=10000 loops=1)
+         Heap Fetches: 0
+         Buffers: shared hit=62
+ Planning:
+   Buffers: shared hit=84
+ Planning Time: 0.257 ms
+ Execution Time: 1.987 ms
+(9 rows)
+
+
+== member detail (bench-m005000)
+                                                      QUERY PLAN                                                       
+-----------------------------------------------------------------------------------------------------------------------
+ Index Scan using members_pkey on members  (cost=0.29..8.30 rows=1 width=57) (actual time=0.014..0.014 rows=1 loops=1)
+   Index Cond: ((id)::text = 'bench-m005000'::text)
+   Buffers: shared hit=3
+ Planning:
+   Buffers: shared hit=92
+ Planning Time: 0.329 ms
+ Execution Time: 0.037 ms
+(7 rows)
+
+
+== group summary (memberIds=bench-m004999,bench-m005000,bench-m005001,bench-m005002,bench-m005003,bench-m005004,bench-m005005,bench-m005006,bench-m005007,bench-m005008,bench-m005009,bench-m005010,bench-m005011,bench-m005012,bench-m005013,bench-m005014,bench-m005015,bench-m005016,bench-m005017,bench-m005018,bench-m005019,bench-m005020,bench-m005021,bench-m005022,bench-m005023,bench-m005024,bench-m005025,bench-m005026,bench-m005027,bench-m005028,bench-m005029,bench-m005030,bench-m005031,bench-m005032,bench-m005033,bench-m005034,bench-m005035,bench-m005036,bench-m005037,bench-m005038,bench-m005039,bench-m005040,bench-m005041,bench-m005042,bench-m005043,bench-m005044,bench-m005045,bench-m005046,bench-m005047,bench-m005048)
+                                                                                                                                                                                                                                                                                                                                                                                                      QUERY PLAN                                                                                                                                                                                                                                                                                                                                                                                                       
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Incremental Sort  (cost=125.94..309.05 rows=50 width=52) (actual time=1.762..2.242 rows=50 loops=1)
+   Sort Key: mg.id, m.member_id
+   Presorted Key: mg.id
+   Full-sort Groups: 2  Sort Method: quicksort  Average Memory: 27kB  Peak Memory: 27kB
+   Buffers: shared hit=110
+   ->  Merge Join  (cost=122.24..306.80 rows=50 width=52) (actual time=0.900..2.212 rows=50 loops=1)
+         Merge Cond: ((mg.id)::text = (gm.group_id)::text)
+         Buffers: shared hit=110
+         ->  Sort  (cost=62.70..62.83 rows=50 width=55) (actual time=0.805..0.808 rows=50 loops=1)
+               Sort Key: m.group_id
+               Sort Method: quicksort  Memory: 28kB
+               Buffers: shared hit=5
+               ->  Hash Join  (cost=3.60..61.29 rows=50 width=55) (actual time=0.132..0.154 rows=50 loops=1)
+                     Hash Cond: ((m.group_id)::text = (mg.id)::text)
+                     Buffers: shared hit=5
+                     ->  Index Scan using group_memberships_pkey on group_memberships m  (cost=0.29..57.84 rows=50 width=30) (actual time=0.023..0.032 rows=50 loops=1)
+                           Index Cond: ((member_id)::text = ANY ('{bench-m004999,bench-m005000,bench-m005001,bench-m005002,bench-m005003,bench-m005004,bench-m005005,bench-m005006,bench-m005007,bench-m005008,bench-m005009,bench-m005010,bench-m005011,bench-m005012,bench-m005013,bench-m005014,bench-m005015,bench-m005016,bench-m005017,bench-m005018,bench-m005019,bench-m005020,bench-m005021,bench-m005022,bench-m005023,bench-m005024,bench-m005025,bench-m005026,bench-m005027,bench-m005028,bench-m005029,bench-m005030,bench-m005031,bench-m005032,bench-m005033,bench-m005034,bench-m005035,bench-m005036,bench-m005037,bench-m005038,bench-m005039,bench-m005040,bench-m005041,bench-m005042,bench-m005043,bench-m005044,bench-m005045,bench-m005046,bench-m005047,bench-m005048}'::text[]))
+                           Buffers: shared hit=4
+                     ->  Hash  (cost=2.03..2.03 rows=103 width=25) (actual time=0.095..0.095 rows=103 loops=1)
+                           Buckets: 1024  Batches: 1  Memory Usage: 14kB
+                           Buffers: shared hit=1
+                           ->  Seq Scan on member_groups mg  (cost=0.00..2.03 rows=103 width=25) (actual time=0.005..0.014 rows=103 loops=1)
+                                 Buffers: shared hit=1
+         ->  GroupAggregate  (cost=59.54..242.06 rows=103 width=19) (actual time=0.093..1.353 rows=50 loops=1)
+               Group Key: gm.group_id
+               Buffers: shared hit=105
+               ->  Nested Loop  (cost=59.54..221.60 rows=3885 width=11) (actual time=0.063..0.867 rows=5000 loops=1)
+                     Buffers: shared hit=105
+                     ->  Unique  (cost=59.25..59.50 rows=40 width=11) (actual time=0.054..0.069 rows=50 loops=1)
+                           Buffers: shared hit=4
+                           ->  Sort  (cost=59.25..59.38 rows=50 width=11) (actual time=0.053..0.056 rows=50 loops=1)
+                                 Sort Key: group_memberships.group_id
+                                 Sort Method: quicksort  Memory: 25kB
+                                 Buffers: shared hit=4
+                                 ->  Index Scan using group_memberships_pkey on group_memberships  (cost=0.29..57.84 rows=50 width=11) (actual time=0.020..0.027 rows=50 loops=1)
+                                       Index Cond: ((member_id)::text = ANY ('{bench-m004999,bench-m005000,bench-m005001,bench-m005002,bench-m005003,bench-m005004,bench-m005005,bench-m005006,bench-m005007,bench-m005008,bench-m005009,bench-m005010,bench-m005011,bench-m005012,bench-m005013,bench-m005014,bench-m005015,bench-m005016,bench-m005017,bench-m005018,bench-m005019,bench-m005020,bench-m005021,bench-m005022,bench-m005023,bench-m005024,bench-m005025,bench-m005026,bench-m005027,bench-m005028,bench-m005029,bench-m005030,bench-m005031,bench-m005032,bench-m005033,bench-m005034,bench-m005035,bench-m005036,bench-m005037,bench-m005038,bench-m005039,bench-m005040,bench-m005041,bench-m005042,bench-m005043,bench-m005044,bench-m005045,bench-m005046,bench-m005047,bench-m005048}'::text[]))
+                                       Buffers: shared hit=4
+                     ->  Index Only Scan using idx_group_memberships_group_id on group_memberships gm  (cost=0.29..3.08 rows=97 width=11) (actual time=0.002..0.009 rows=100 loops=50)
+                           Index Cond: (group_id = (group_memberships.group_id)::text)
+                           Heap Fetches: 0
+                           Buffers: shared hit=101
+ Planning:
+   Buffers: shared hit=204
+ Planning Time: 0.814 ms
+ Execution Time: 2.318 ms
+(45 rows)
+
+
+== group detail (bench-m005000)
+                                                                        QUERY PLAN                                                                        
+----------------------------------------------------------------------------------------------------------------------------------------------------------
+ Hash Join  (cost=8.31..10.63 rows=1 width=57) (actual time=0.060..0.062 rows=1 loops=1)
+   Hash Cond: ((g.id)::text = (gm.group_id)::text)
+   Buffers: shared hit=4
+   ->  Seq Scan on member_groups g  (cost=0.00..2.03 rows=103 width=30) (actual time=0.007..0.012 rows=103 loops=1)
+         Buffers: shared hit=1
+   ->  Hash  (cost=8.30..8.30 rows=1 width=38) (actual time=0.020..0.020 rows=1 loops=1)
+         Buckets: 1024  Batches: 1  Memory Usage: 9kB
+         Buffers: shared hit=3
+         ->  Index Scan using group_memberships_pkey on group_memberships gm  (cost=0.29..8.30 rows=1 width=38) (actual time=0.016..0.017 rows=1 loops=1)
+               Index Cond: ((member_id)::text = 'bench-m005000'::text)
+               Buffers: shared hit=3
+ Planning:
+   Buffers: shared hit=222
+ Planning Time: 0.791 ms
+ Execution Time: 0.097 ms
+(15 rows)
+

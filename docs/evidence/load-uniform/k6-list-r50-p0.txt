@@ -1,0 +1,45 @@
+
+
+  █ THRESHOLDS 
+
+    checks
+    ✓ 'rate==1' rate=100.00%
+
+    dropped_iterations
+    ✓ 'count==0' count=0
+
+    http_req_failed
+    ✓ 'rate==0' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 3002    100.034662/s
+    checks_succeeded...: 100.00% 3002 out of 3002
+    checks_failed......: 0.00%   0 out of 3002
+
+    ✓ responds with HTTP 200
+    ✓ contains the expected demo result
+
+    CUSTOM
+    member_list_ms.................: count=1501 p(50)=6.94ms p(95)=14.32ms p(99)=31.51ms max=69.92ms
+
+    HTTP
+    http_req_duration..............: count=1501 p(50)=6.94ms p(95)=14.32ms p(99)=31.51ms max=69.92ms
+      { expected_response:true }...: count=1501 p(50)=6.94ms p(95)=14.32ms p(99)=31.51ms max=69.92ms
+    http_req_failed................: 0.00%  0 out of 1501
+    http_reqs......................: 1501   50.017331/s
+
+    EXECUTION
+    dropped_iterations.............: 0      0/s
+    iteration_duration.............: count=1501 p(50)=7.21ms p(95)=14.78ms p(99)=31.92ms max=70.31ms
+    iterations.....................: 1501   50.017331/s
+    vus............................: 0      min=0         max=1 
+    vus_max........................: 30     min=30        max=30
+
+    NETWORK
+    data_received..................: 2.8 MB 93 kB/s
+    data_sent......................: 159 kB 5.3 kB/s
+
+
+
