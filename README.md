@@ -103,7 +103,7 @@ python3 scripts/smoke.py
 
 ## AI 사용과 기록
 
-- Codex는 설계와 독립 재현에 사용했습니다. 내장 세션 기록 기능이 도구 호출과 결과를 JSONL로 자동 저장합니다. 제출 사본은 [설계 및 독립 재현 세션](ai-logs/design-and-verification.jsonl)입니다.
-- Claude Code는 구현에 사용했습니다. 도구가 세션을 JSONL로 자동 저장하고, [훅 설정](.claude/settings.json)의 `Stop`과 `SessionEnd`는 프로젝트 안에서 연 세션을 별도 보관합니다. 프로젝트 밖에서 진행한 이 세션은 같은 [보관 스크립트](scripts/ai_logs.py)의 `snapshot`으로 복제했습니다. [구현 세션](ai-logs/claude-code-impl-99d694f2.jsonl)과 [별도 도구 출력](ai-logs/claude-code-impl-99d694f2-sidecar/tool-results)을 포함합니다.
+- Codex는 [설계와 구현본 재현](ai-logs/design-and-verification.jsonl), [별도 코드·증거 검토](ai-logs/independent-review.jsonl)에 사용했습니다. 내장 기록 기능이 도구 호출과 결과를 JSONL로 자동 저장합니다. 설계 재현 세션에는 GitHub에서 복제한 구현본의 빌드와 Compose 장애·복구 결과도 들어 있습니다.
+- Claude Code는 구현에 사용했습니다. 도구가 세션을 JSONL로 자동 저장하고, [훅 설정](.claude/settings.json)의 `Stop`과 `SessionEnd`는 프로젝트 안에서 연 세션의 원본을 로컬에 복제합니다. 프로젝트 밖에서 진행한 이 세션은 [보관 스크립트](scripts/ai_logs.py)의 `snapshot`으로 복제했습니다. [구현 세션](ai-logs/claude-code-impl-99d694f2.jsonl)과 [별도 도구 출력](ai-logs/claude-code-impl-99d694f2-sidecar/tool-results)을 포함합니다.
 
-세션 원본은 로컬에 보존했습니다. 제출 사본은 개인 식별 정보와 자동 첨부된 과제 외 프로젝트 지침 및 개인 메모를 표식 없이 제거했으며 그 밖의 기록과 순서는 유지했습니다. [AI 사용 기록](AI_USAGE.md)에 각 단계에서 맡긴 일과 판단 근거를 정리했습니다.
+자동 저장 원본은 로컬에 별도로 보관했습니다. 민감한 식별 정보와 과제와 무관하게 자동 첨부된 개인·업무 문맥은 `***`로 가렸습니다. 세션을 가져올 때 완료되지 않은 파일 끝을 빼고 전체 이벤트를 복제했고, 마스킹 외에 이벤트를 고르거나 순서를 바꾸지 않았습니다. [AI 사용 기록](AI_USAGE.md)에 제 판단과 에이전트가 수행한 일을 구분했습니다.
