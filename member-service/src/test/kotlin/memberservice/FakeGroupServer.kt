@@ -65,6 +65,16 @@ class FakeGroupServer : AutoCloseable {
         }
     }
 
+    /** 헤더와 본문 일부만 보내고 연결을 끊는다. 시간 초과가 아닌 연결 중단이다. */
+    fun truncateBody() {
+        script = { exchange ->
+            exchange.responseHeaders.add("Content-Type", "application/json")
+            exchange.sendResponseHeaders(200, 200)
+            exchange.responseBody.write("""{"groups":[""".toByteArray())
+            exchange.responseBody.flush()
+        }
+    }
+
     private fun write(exchange: HttpExchange, status: Int, body: String, contentType: String) {
         val bytes = body.toByteArray()
         exchange.responseHeaders.add("Content-Type", contentType)

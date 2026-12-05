@@ -64,7 +64,7 @@ class MemberApiTest(@Autowired private val dataSource: DataSource) {
 
         groupServer.requests.clear()
         val desc = get(port, "/api/members?page=0&size=2&sort=DESC")
-        assertEquals(listOf("m005", "m004"), desc.node.get("members").map { it.get("id").asString() })
+        assertEquals(listOf("m005", "m004"), desc.node.get("members").values().map { it.get("id").asString() })
         assertEquals(listOf("/api/groups/summary?memberIds=m005&memberIds=m004"), groupServer.requests)
 
         val defaults = get(port, "/api/members")

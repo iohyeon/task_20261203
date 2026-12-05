@@ -2,7 +2,7 @@
 FROM eclipse-temurin:25-jdk-noble AS build
 ARG MODULE
 WORKDIR /workspace
-COPY gradlew settings.gradle.kts build.gradle.kts ./
+COPY gradlew settings.gradle.kts build.gradle.kts gradle.properties ./
 COPY gradle ./gradle
 COPY member-service ./member-service
 COPY group-service ./group-service

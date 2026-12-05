@@ -100,6 +100,15 @@ class GroupHttpClientTest {
     }
 
     @Test
+    fun `a body cut off before the read timeout is unavailable, not a timeout`() {
+        server.truncateBody()
+        val started = System.nanoTime()
+        assertThrows<GroupUnavailable> { client.summaries(listOf("m001")) }
+        val elapsedMillis = (System.nanoTime() - started) / 1_000_000
+        assertTrue(elapsedMillis < 400, "took $elapsedMillis ms")
+    }
+
+    @Test
     fun `malformed or contract-breaking bodies are bad responses`() {
         server.respond(200, """{"groups": [""")
         assertThrows<GroupBadResponse> { client.summaries(listOf("m001")) }
