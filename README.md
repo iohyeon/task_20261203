@@ -106,4 +106,4 @@ python3 scripts/smoke.py
 - Codex는 설계와 독립 재현에 사용했습니다. 내장 세션 기록 기능이 도구 호출과 결과를 JSONL로 자동 저장합니다. 제출 사본은 [설계 및 독립 재현 세션](ai-logs/design-and-verification.jsonl)입니다.
 - Claude Code는 구현에 사용했습니다. 도구가 세션을 JSONL로 자동 저장하고, [훅 설정](.claude/settings.json)의 `Stop`과 `SessionEnd`는 프로젝트 안에서 연 세션을 별도 보관합니다. 프로젝트 밖에서 진행한 이 세션은 같은 [보관 스크립트](scripts/ai_logs.py)의 `snapshot`으로 복제했습니다. [구현 세션](ai-logs/claude-code-impl-99d694f2.jsonl)과 [별도 도구 출력](ai-logs/claude-code-impl-99d694f2-sidecar/tool-results)을 포함합니다.
 
-세션 원본은 로컬에 보존했습니다. 제출 사본은 개인 식별 정보 등 민감한 문자열만 표식 없이 제거했으며 그 밖의 기록과 순서는 유지했습니다. [AI 사용 기록](AI_USAGE.md)에 각 단계에서 맡긴 일과 판단 근거를 정리했습니다.
+세션 원본은 로컬에 보존했습니다. 제출 사본은 개인 식별 정보와 자동 첨부된 과제 외 프로젝트 지침 및 개인 메모를 표식 없이 제거했으며 그 밖의 기록과 순서는 유지했습니다. [AI 사용 기록](AI_USAGE.md)에 각 단계에서 맡긴 일과 판단 근거를 정리했습니다.
