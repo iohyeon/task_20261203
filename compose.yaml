@@ -1,0 +1,88 @@
+name: member-group-query
+
+x-postgres: &postgres
+  image: postgres:17.12-bookworm
+  healthcheck:
+    test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+    interval: 3s
+    timeout: 3s
+    retries: 20
+    start_period: 5s
+
+x-app-health: &app-health
+  test: ["CMD", "curl", "--fail", "--silent", "--max-time", "2", "http://127.0.0.1:8080/actuator/health/readiness"]
+  interval: 3s
+  timeout: 3s
+  retries: 20
+  start_period: 10s
+
+services:
+  member-db:
+    <<: *postgres
+    environment:
+      POSTGRES_DB: member_query
+      POSTGRES_USER: member_demo
+      POSTGRES_PASSWORD: member_demo_dummy
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C"
+    volumes:
+      - member-data:/var/lib/postgresql/data
+    networks: [member-storage]
+
+  group-db:
+    <<: *postgres
+    environment:
+      POSTGRES_DB: group_query
+      POSTGRES_USER: group_demo
+      POSTGRES_PASSWORD: group_demo_dummy
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C"
+    volumes:
+      - group-data:/var/lib/postgresql/data
+    networks: [group-storage]
+
+  group-service:
+    build:
+      context: .
+      args:
+        MODULE: group-service
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://group-db:5432/group_query
+      SPRING_DATASOURCE_USERNAME: group_demo
+      SPRING_DATASOURCE_PASSWORD: group_demo_dummy
+      SPRING_FLYWAY_LOCATIONS: classpath:db/migration,classpath:db/demo
+    depends_on:
+      group-db:
+        condition: service_healthy
+    healthcheck: *app-health
+    networks: [api, group-storage]
+
+  member-service:
+    build:
+      context: .
+      args:
+        MODULE: member-service
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://member-db:5432/member_query
+      SPRING_DATASOURCE_USERNAME: member_demo
+      SPRING_DATASOURCE_PASSWORD: member_demo_dummy
+      SPRING_FLYWAY_LOCATIONS: classpath:db/migration,classpath:db/demo
+      GROUP_BASE_URL: http://group-service:8080
+    depends_on:
+      member-db:
+        condition: service_healthy
+      group-service:
+        condition: service_healthy
+    healthcheck: *app-health
+    ports:
+      - "127.0.0.1:${MEMBER_PORT:-8080}:8080"
+    networks: [api, member-storage]
+
+networks:
+  api:
+  member-storage:
+    internal: true
+  group-storage:
+    internal: true
+
+volumes:
+  member-data:
+  group-data:

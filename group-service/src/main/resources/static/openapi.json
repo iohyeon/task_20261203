@@ -1,0 +1,381 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "그룹 내부 조회 API",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "http://group-service:8080"
+    }
+  ],
+  "paths": {
+    "/api/groups/summary": {
+      "get": {
+        "operationId": "listGroupSummaries",
+        "description": "요청한 멤버의 소속만 묶어 반환하고, 각 그룹의 전체 인원을 함께 반환합니다. 매칭되지 않은 ID는 요약에서 제외합니다.",
+        "parameters": [
+          {
+            "name": "memberIds",
+            "in": "query",
+            "required": true,
+            "description": "memberIds=m001&memberIds=m003처럼 반복합니다. 중복 제거 전 최대 50개입니다.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,64}$",
+                "examples": [
+                  "m001"
+                ]
+              },
+              "minItems": 1,
+              "maxItems": 50
+            },
+            "style": "form",
+            "explode": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "조회 성공",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupSummaries"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "잘못된 요청",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "잘못된 요청",
+                      "status": 400,
+                      "code": "INVALID_REQUEST"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "내부 오류",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "내부 오류",
+                      "status": 500,
+                      "code": "INTERNAL_ERROR"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "자체 저장소에 연결할 수 없음",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "자체 저장소에 연결할 수 없음",
+                      "status": 503,
+                      "code": "DATA_STORE_UNAVAILABLE"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/group": {
+      "get": {
+        "operationId": "getGroupForMember",
+        "description": "해당 멤버가 속한 그룹과 소속 상세를 반환합니다.",
+        "parameters": [
+          {
+            "name": "memberId",
+            "in": "query",
+            "required": true,
+            "description": "조회의 기준이 되는 멤버 ID",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$",
+              "examples": [
+                "m001"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "조회 성공",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "잘못된 요청",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "잘못된 요청",
+                      "status": 400,
+                      "code": "INVALID_REQUEST"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "그룹 소속이 없음",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "그룹 소속이 없음",
+                      "status": 404,
+                      "code": "GROUP_MEMBERSHIP_NOT_FOUND"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "내부 오류",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "내부 오류",
+                      "status": 500,
+                      "code": "INTERNAL_ERROR"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "자체 저장소에 연결할 수 없음",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "자체 저장소에 연결할 수 없음",
+                      "status": 503,
+                      "code": "DATA_STORE_UNAVAILABLE"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Problem": {
+        "type": "object",
+        "required": [
+          "type",
+          "title",
+          "status",
+          "code"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "examples": [
+              "about:blank"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "minimum": 400,
+            "maximum": 599
+          },
+          "code": {
+            "type": "string"
+          }
+        }
+      },
+      "GroupSummaries": {
+        "type": "object",
+        "required": [
+          "groups"
+        ],
+        "properties": {
+          "groups": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "groupId",
+                "groupName",
+                "totalMemberCount",
+                "members"
+              ],
+              "properties": {
+                "groupId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64,
+                  "examples": [
+                    "g001"
+                  ]
+                },
+                "groupName": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "totalMemberCount": {
+                  "type": "integer",
+                  "format": "int64",
+                  "minimum": 1,
+                  "description": "조회한 멤버 수와 관계없는 그룹 전체 인원입니다."
+                },
+                "members": {
+                  "type": "array",
+                  "description": "요청한 ID와 일치하는 멤버의 소속 정보만 담습니다.",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "memberId",
+                      "permission"
+                    ],
+                    "properties": {
+                      "memberId": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,64}$",
+                        "examples": [
+                          "m001"
+                        ]
+                      },
+                      "permission": {
+                        "type": "string",
+                        "enum": [
+                          "Viewer",
+                          "Editor",
+                          "Admin"
+                        ]
+                      }
+                    }
+                  },
+                  "minItems": 1
+                }
+              }
+            }
+          }
+        }
+      },
+      "GroupDetail": {
+        "type": "object",
+        "required": [
+          "memberId",
+          "groupId",
+          "groupName",
+          "registeredDate",
+          "pricing",
+          "permission"
+        ],
+        "properties": {
+          "memberId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$",
+            "examples": [
+              "m001"
+            ]
+          },
+          "groupId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "examples": [
+              "g001"
+            ]
+          },
+          "groupName": {
+            "type": "string",
+            "minLength": 1
+          },
+          "registeredDate": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}$",
+            "description": "해당 멤버가 그룹에 가입한 시각입니다. UTC. 형식은 yyyy-MM-dd HH:mm입니다."
+          },
+          "pricing": {
+            "type": "string",
+            "enum": [
+              "Free",
+              "Advanced",
+              "Premium"
+            ]
+          },
+          "permission": {
+            "type": "string",
+            "enum": [
+              "Viewer",
+              "Editor",
+              "Admin"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,14 @@
+.git
+.gitignore
+.codex
+.claude
+.idea
+.vscode
+.gradle
+**/.gradle
+**/build
+.ai-logs-private
+ai-logs
+.env
+.env.*
+**/*.log

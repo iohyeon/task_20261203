@@ -1,0 +1,480 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "멤버 조회 API",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:8080"
+    }
+  ],
+  "paths": {
+    "/api/members": {
+      "get": {
+        "operationId": "listMembers",
+        "description": "이름 정렬을 적용해 멤버 요약 한 페이지를 반환합니다. 이름이 같으면 ID를 같은 방향으로 비교합니다. 결과가 없으면 빈 목록을 반환합니다.",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "0부터 시작하는 페이지 번호",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0,
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "description": "한 페이지의 멤버 수",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "description": "이름 정렬 방향입니다. 값은 대소문자를 구분하지 않습니다.",
+            "schema": {
+              "type": "string",
+              "pattern": "^(?:[Aa][Ss][Cc]|[Dd][Ee][Ss][Cc])$",
+              "default": "asc",
+              "examples": [
+                "asc",
+                "desc"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "조회 성공",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "잘못된 요청",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "잘못된 요청",
+                      "status": 400,
+                      "code": "INVALID_REQUEST"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "내부 오류",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "내부 오류",
+                      "status": 500,
+                      "code": "INTERNAL_ERROR"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "필요한 소속이 누락됐거나 그룹 응답이 계약에 맞지 않음",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "missingMembership": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Bad Gateway",
+                      "status": 502,
+                      "code": "GROUP_DATA_INCONSISTENT"
+                    }
+                  },
+                  "badGroupResponse": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Bad Gateway",
+                      "status": 502,
+                      "code": "GROUP_BAD_RESPONSE"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "그룹 서비스 또는 자체 저장소에 연결할 수 없음",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "그룹 조회 시간 초과",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "그룹 조회 시간 초과",
+                      "status": 504,
+                      "code": "GROUP_TIMEOUT"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/member": {
+      "get": {
+        "operationId": "getMember",
+        "description": "멤버 기본 정보와 소속 그룹 상세를 반환합니다.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": true,
+            "description": "조회할 멤버 ID",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$",
+              "examples": [
+                "m001"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "조회 성공",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "잘못된 요청",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "잘못된 요청",
+                      "status": 400,
+                      "code": "INVALID_REQUEST"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "멤버가 없음",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "멤버가 없음",
+                      "status": 404,
+                      "code": "MEMBER_NOT_FOUND"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "내부 오류",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "내부 오류",
+                      "status": 500,
+                      "code": "INTERNAL_ERROR"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "필요한 소속이 누락됐거나 그룹 응답이 계약에 맞지 않음",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "missingMembership": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Bad Gateway",
+                      "status": 502,
+                      "code": "GROUP_DATA_INCONSISTENT"
+                    }
+                  },
+                  "badGroupResponse": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Bad Gateway",
+                      "status": 502,
+                      "code": "GROUP_BAD_RESPONSE"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "그룹 서비스 또는 자체 저장소에 연결할 수 없음",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "그룹 조회 시간 초과",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "그룹 조회 시간 초과",
+                      "status": 504,
+                      "code": "GROUP_TIMEOUT"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Problem": {
+        "type": "object",
+        "required": [
+          "type",
+          "title",
+          "status",
+          "code"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "examples": [
+              "about:blank"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "minimum": 400,
+            "maximum": 599
+          },
+          "code": {
+            "type": "string"
+          }
+        }
+      },
+      "MemberPage": {
+        "type": "object",
+        "required": [
+          "members"
+        ],
+        "properties": {
+          "members": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "name",
+                "group",
+                "permission"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,64}$",
+                  "examples": [
+                    "m001"
+                  ]
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "group": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "permission": {
+                  "type": "string",
+                  "enum": [
+                    "Viewer",
+                    "Editor",
+                    "Admin"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "MemberDetail": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "email",
+          "address",
+          "registeredDate",
+          "group"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$",
+            "examples": [
+              "m001"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "address": {
+            "type": "string"
+          },
+          "registeredDate": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}$",
+            "description": "멤버가 서비스에 등록한 시각입니다. UTC. 형식은 yyyy-MM-dd HH:mm입니다."
+          },
+          "group": {
+            "type": "object",
+            "required": [
+              "id",
+              "name",
+              "registeredDate",
+              "pricing",
+              "permission"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64,
+                "examples": [
+                  "g001"
+                ]
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "registeredDate": {
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}$",
+                "description": "해당 멤버가 그룹에 가입한 시각입니다. UTC. 형식은 yyyy-MM-dd HH:mm입니다."
+              },
+              "pricing": {
+                "type": "string",
+                "enum": [
+                  "Free",
+                  "Advanced",
+                  "Premium"
+                ]
+              },
+              "permission": {
+                "type": "string",
+                "enum": [
+                  "Viewer",
+                  "Editor",
+                  "Admin"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

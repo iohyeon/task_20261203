@@ -1,0 +1,33 @@
+@memberHost = http://127.0.0.1:8080
+@groupHost = http://group-service:8080
+
+### 멤버 이름 오름차순, 200, m001 m002
+GET {{memberHost}}/api/members?page=0&size=2&sort=asc
+
+### 멤버 이름 내림차순, 200, m005 m004
+GET {{memberHost}}/api/members?page=0&size=2&sort=desc
+
+### 결과가 없는 페이지, 200, members []
+GET {{memberHost}}/api/members?page=10&size=2
+
+### 멤버 상세, 200, 그룹과 멤버의 가입 시각이 다름
+GET {{memberHost}}/api/member?id=m001
+
+### 내부 그룹 요약은 Compose의 내부 네트워크에서만 실행
+# 호스트에서 확인하려면 README의 docker compose exec 명령을 사용합니다.
+GET {{groupHost}}/api/groups/summary?memberIds=m001&memberIds=m003
+
+### 내부 그룹 상세, 200
+GET {{groupHost}}/api/group?memberId=m001
+
+### 존재하지 않는 멤버, 404
+GET {{memberHost}}/api/member?id=unknown
+
+### 잘못된 정렬, 400
+GET {{memberHost}}/api/members?sort=email
+
+### 존재하지 않는 그룹 소속, 404
+GET {{groupHost}}/api/group?memberId=unknown
+
+### 그룹 프로세스를 중지한 뒤 실행, 정상적인 연결 거부라면 503
+GET {{memberHost}}/api/member?id=m001

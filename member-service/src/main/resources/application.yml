@@ -1,0 +1,34 @@
+spring:
+  application:
+    name: member-service
+  datasource:
+    hikari:
+      connection-init-sql: SET TIME ZONE 'UTC'
+      connection-timeout: 300
+      validation-timeout: 250
+  sql:
+    init:
+      mode: never
+  flyway:
+    locations: classpath:db/migration
+
+server:
+  port: 8080
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,db
+
+group:
+  base-url: ${GROUP_BASE_URL:http://group-service:8080}
+  connect-timeout: 250ms
+  read-timeout: 800ms

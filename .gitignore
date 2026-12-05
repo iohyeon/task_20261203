@@ -1,0 +1,11 @@
+.gradle/
+**/build/
+.idea/
+*.iml
+.DS_Store
+.env
+.env.*
+!.env.example
+*.log
+.ai-logs-private/
+__pycache__/
