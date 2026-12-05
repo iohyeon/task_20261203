@@ -45,6 +45,7 @@ class GroupDataStoreFailureTest(@Autowired private val jdbc: JdbcTemplate) {
         try {
             expectProblem(get(port, "/api/group?memberId=m001"), 500, "INTERNAL_ERROR")
             expectProblem(get(port, "/api/groups/summary?memberIds=m001"), 500, "INTERNAL_ERROR")
+            OpenApiSchema(get(port, "/openapi.json").node).check(get(port, "/api/group?memberId=m001"), "/api/group", 500)
         } finally {
             jdbc.execute("ALTER TABLE member_groups_broken RENAME TO member_groups")
         }
@@ -60,6 +61,7 @@ class GroupDataStoreFailureTest(@Autowired private val jdbc: JdbcTemplate) {
         postgres.stop()
         expectProblem(get(port, "/api/group?memberId=m001"), 503, "DATA_STORE_UNAVAILABLE")
         expectProblem(get(port, "/api/groups/summary?memberIds=m001"), 503, "DATA_STORE_UNAVAILABLE")
+        OpenApiSchema(get(port, "/openapi.json").node).check(get(port, "/api/group?memberId=m001"), "/api/group", 503)
         val readiness = get(port, "/actuator/health/readiness")
         check(readiness.status == 503) { "readiness should report the lost store: ${readiness.status}" }
     }

@@ -1,0 +1,17 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuite name="memberservice.GroupHttpClientTest" tests="14" skipped="0" failures="0" errors="0" timestamp="2026-12-05T19:57:23.406Z" time="2.217">
+  <testcase name="body delay beyond the read timeout is a timeout too()" classname="memberservice.GroupHttpClientTest" time="0.55" />
+  <testcase name="a documented store outage of the group service is unavailable()" classname="memberservice.GroupHttpClientTest" time="0.081" />
+  <testcase name="membership detail is parsed with the group join instant()" classname="memberservice.GroupHttpClientTest" time="0.03" />
+  <testcase name="a documented error code only counts when it arrives as a problem document()" classname="memberservice.GroupHttpClientTest" time="0.015" />
+  <testcase name="a body cut off before the read timeout is unavailable, not a timeout()" classname="memberservice.GroupHttpClientTest" time="0.011" />
+  <testcase name="a success body with the wrong content type is a bad response()" classname="memberservice.GroupHttpClientTest" time="0.015" />
+  <testcase name="an undocumented 503 or any other 5xx is a bad response()" classname="memberservice.GroupHttpClientTest" time="0.024" />
+  <testcase name="a body larger than the allowed size is rejected without buffering it all()" classname="memberservice.GroupHttpClientTest" time="0.032" />
+  <testcase name="a group 404 with the documented code is a missing membership()" classname="memberservice.GroupHttpClientTest" time="0.007" />
+  <testcase name="a calendar date that does not exist is a bad response, not silently adjusted()" classname="memberservice.GroupHttpClientTest" time="0.021" />
+  <testcase name="malformed or contract-breaking bodies are bad responses()" classname="memberservice.GroupHttpClientTest" time="0.044" />
+  <testcase name="connection refused is unavailable()" classname="memberservice.GroupHttpClientTest" time="0.015" />
+  <testcase name="summaries are requested once as repeated memberIds and parsed into the read model()" classname="memberservice.GroupHttpClientTest" time="0.025" />
+  <testcase name="header delay beyond the read timeout is a timeout()" classname="memberservice.GroupHttpClientTest" time="0.406" />
+  </testsuite>

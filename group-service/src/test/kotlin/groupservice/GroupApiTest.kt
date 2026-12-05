@@ -121,6 +121,17 @@ class GroupApiTest {
     }
 
     @Test
+    fun `real responses satisfy the response schemas of the served openapi document`() {
+        val schema = OpenApiSchema(get(port, "/openapi.json").node)
+        schema.check(get(port, "/api/groups/summary?memberIds=m001&memberIds=m003"), "/api/groups/summary", 200)
+        schema.check(get(port, "/api/groups/summary?memberIds=nobody"), "/api/groups/summary", 200)
+        schema.check(get(port, "/api/group?memberId=m002"), "/api/group", 200)
+        schema.check(get(port, "/api/group?memberId=unknown"), "/api/group", 404)
+        schema.check(get(port, "/api/groups/summary"), "/api/groups/summary", 400)
+        schema.check(get(port, "/api/group?memberId="), "/api/group", 400)
+    }
+
+    @Test
     fun `readiness does not depend on anything but the own store`() {
         val health = get(port, "/actuator/health/readiness")
         assertEquals(200, health.status)

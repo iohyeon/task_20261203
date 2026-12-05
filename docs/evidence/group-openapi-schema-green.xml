@@ -1,0 +1,13 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuite name="groupservice.GroupApiTest" tests="10" skipped="0" failures="0" errors="0" timestamp="2026-12-05T19:56:51.037Z" time="18.34">
+  <testcase name="problem responses never echo input or internals()" classname="groupservice.GroupApiTest" time="0.842" />
+  <testcase name="summary orders groups by id and members by id regardless of request order()" classname="groupservice.GroupApiTest" time="0.034" />
+  <testcase name="detail without a membership is a group 404()" classname="groupservice.GroupApiTest" time="0.045" />
+  <testcase name="summary counts the whole group but lists only requested members()" classname="groupservice.GroupApiTest" time="0.014" />
+  <testcase name="real responses satisfy the response schemas of the served openapi document()" classname="groupservice.GroupApiTest" time="0.062" />
+  <testcase name="openapi document is served by this service only()" classname="groupservice.GroupApiTest" time="0.011" />
+  <testcase name="duplicate ids are looked up once and unmatched ids are dropped()" classname="groupservice.GroupApiTest" time="0.016" />
+  <testcase name="summary rejects empty, oversized, malformed and unknown input()" classname="groupservice.GroupApiTest" time="0.045" />
+  <testcase name="detail returns the membership of one member()" classname="groupservice.GroupApiTest" time="0.021" />
+  <testcase name="readiness does not depend on anything but the own store()" classname="groupservice.GroupApiTest" time="0.053" />
+  </testsuite>
