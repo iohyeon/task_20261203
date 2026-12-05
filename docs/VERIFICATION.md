@@ -133,14 +133,14 @@
 
 `GroupSchemaTest`와 `MemberPagingTest`가 PostgreSQL 카탈로그에서 테이블 목록, 기본 키 열, 외래 키와 CHECK 이름, 인덱스 정의(`idx_members_name_id (name, id)`, `idx_group_memberships_group_id (group_id)`), `datcollate = C`를 확인합니다. 조회 코드는 `sql/read/*.sql`을 그대로 읽어 실행하므로 아래 계획은 서비스가 실행하는 문장과 같습니다.
 
-`scripts/explain_plans.sh <compose project> <memberIds>`가 실행 중인 두 DB에 `EXPLAIN (ANALYZE, BUFFERS)`를 실행합니다. 데모 5명(`docs/evidence/explain-demo.txt`)과 전용 부하 프로젝트의 10,005명, 103개 그룹(`docs/evidence/load-uniform/explain-*.txt`)에서 관찰한 결과입니다. DB 측 실행 시간이며 HTTP 지연이 아닙니다.
+`scripts/explain_plans.sh <compose project> <memberIds>`는 서비스 SQL에 대응하는 문장을 사용합니다. 조회 조건을 리터럴로 넣어 실행 중인 두 DB에서 `EXPLAIN (ANALYZE, BUFFERS)`를 실행했습니다. 데모 5명(`docs/evidence/explain-demo.txt`)과 전용 부하 프로젝트의 10,005명, 103개 그룹(`docs/evidence/load-uniform/explain-*.txt`)에서 관찰한 결과입니다. JDBC 요청을 캡처한 실행 계획이나 HTTP 응답 시간이 아닙니다.
 
 | 쿼리와 바인딩 | 데이터 | 계획 | 실행 시간 |
 |---|---|---|---|
 | 목록 asc `LIMIT 20 OFFSET 0` | 10,005행 | `Index Only Scan using idx_members_name_id`, 20행 | 0.06 ~ 0.8ms (첫 실행 포함) |
 | 목록 desc `LIMIT 20 OFFSET 0` | 10,005행 | `Index Only Scan Backward using idx_members_name_id`, 20행. 내림차순 전용 인덱스는 필요하지 않음 | 0.06ms |
 | 목록 asc `OFFSET 5000` | 10,005행 | 같은 인덱스에서 5,020행을 읽고 20행 반환 | 1.0ms |
-| 목록 asc/desc `OFFSET 9980` (마지막 페이지) | 10,005행 | 같은 인덱스에서 10,000행을 읽고 20행 반환 | 2.0ms |
+| 목록 asc/desc `OFFSET 9980` (마지막으로 꽉 찬 페이지) | 10,005행 | 같은 인덱스에서 10,000행을 읽고 20행 반환 | 균등 조건 오름차순 2.004ms, 내림차순 1.987ms |
 | 상세 `WHERE id = 'bench-m000001'` | 10,005행 | `Index Scan using members_pkey` | 0.04ms |
 | 그룹 요약 ID 1개 | 10,005 소속 | 요청 소속은 `group_memberships_pkey`, 전체 인원은 `idx_group_memberships_group_id` Index Only Scan으로 100행 집계 | 0.2ms |
 | 그룹 요약 첫 페이지 ID 20개 (19개 그룹) | 10,005 소속 | PK로 20행, 집계는 `group_id` 인덱스로 1,803행 | 1.2ms |
@@ -148,7 +148,7 @@
 | 그룹 상세 `WHERE member_id = ...` | 10,005 소속 | `group_memberships_pkey`와 103행 `member_groups` Seq Scan의 Hash Join | 0.1ms |
 | 데모 5명 전부 | 5행 | 목록은 Index Only Scan, 그룹 집계는 5행 Seq Scan (작은 표에서 합리적) | 0.04 ~ 0.2ms |
 
-깊은 오프셋은 인덱스가 있어도 건너뛰는 행 수에 비례해 비용이 늘어납니다. 10,000행에서 2ms이므로 이 규모에서는 개선하지 않고, 커서 방식은 더 큰 데이터에서 공개 API 지연으로 병목이 보일 때 도입합니다. 그룹 집계는 요청에 포함된 그룹의 전체 인원만큼 인덱스를 읽습니다. 그룹이 크거나 요청이 큰 그룹에 몰릴 때의 비용은 부하 검증에서 비교했습니다.
+깊은 오프셋은 인덱스가 있어도 건너뛰는 행이 늘어납니다. 균등 조건의 단일 실행은 약 2ms였지만, 편중 실험에서 같은 멤버 페이지 쿼리는 힙을 10,000회 더 방문했고 오름차순 34.055ms, 내림차순 131.423ms였습니다. 이 차이의 원인은 재현하지 못했습니다. 그룹 집계는 요청에 포함된 그룹의 전체 소속을 세며, 플래너는 인덱스와 순차 스캔 중 하나를 고릅니다. 변경 여부는 성공한 공개 API 부하 실행과 한계를 함께 보고 판단했습니다.
 
 ## 로그와 응답의 진단 정보
 
@@ -163,7 +163,7 @@
 
 ## 부하 검증 요약
 
-전용 프로젝트에 10,005명, 103개 그룹을 균등 분포와 한 그룹 10% 편중 분포로 넣고 k6로 20rps와 50rps, 첫 페이지와 마지막 페이지, 혼합과 목록 단독을 비교했습니다. 균등 조건의 첫 혼합 실행에서 4.5초 정지와 12건의 504가 한 번 관찰됐고 재실행 2회에서는 재현되지 않았습니다. 그 외 모든 실행은 오류 0, 미발행 0, p95 10~26ms였습니다. 깊은 페이지와 그룹 편중은 이 규모에서 공개 API 지연을 바꾸지 않았고 개선을 보류했습니다. 표와 판단 근거는 `docs/LOAD_TEST.md`에 있습니다.
+전용 프로젝트에 10,005명, 103개 그룹을 균등 분포와 한 그룹 10% 편중 분포로 넣고 k6로 20rps와 50rps, 첫 페이지와 깊은 페이지, 혼합과 목록 단독을 비교했습니다. 균등 조건의 첫 혼합 실행은 12건이 504였고 80회가 발행되지 않아 목표 요청률에 미달했습니다. 같은 조건의 재실행 두 번과 나머지 표의 실행은 오류·미발행이 없었고 p95는 약 10~26ms였습니다. 이번 규모의 성공한 실행에서는 커서나 사전 집계를 도입할 근거를 얻지 못했습니다. 측정값과 한계는 `docs/LOAD_TEST.md`에 있습니다.
 
 ## 최종 재현
 
