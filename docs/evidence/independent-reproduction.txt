@@ -1,0 +1,56 @@
+$ ./gradlew clean build --no-daemon
+BUILD SUCCESSFUL in 1m 36s
+16 actionable tasks: 16 executed
+group-service: tests=17 failures=0 errors=0 skipped=0
+member-service: tests=31 failures=0 errors=0 skipped=0
+
+Separate Compose project: selected assertion and HTTP outputs
+PASS readiness and isolated host publication
+HTTP 404 /api/member?id=unknown
+HTTP 200 /api/members?page=10&size=2
+HTTP 200 /api/members?page=0&size=2&sort=asc
+HTTP 200 /api/members?page=0&size=2&sort=desc
+HTTP 400 /api/members?sort=email
+HTTP 200 /api/member?id=m001
+HTTP 200 /api/groups/summary?memberIds=m001&memberIds=m003
+HTTP 200 /api/group?memberId=m001
+HTTP 404 /api/group?memberId=unknown
+All four API contracts verified
+PASS migrations and group DB not discoverable from member
+HTTP /api/member?id=m001 502 GROUP_DATA_INCONSISTENT 27ms
+HTTP /api/members?page=0&size=2 502 GROUP_DATA_INCONSISTENT 16ms
+HTTP /api/member?id=m001 200  18ms
+PASS real cross-store membership mismatch and restoration
+HTTP 404 /api/member?id=unknown
+HTTP 200 /api/members?page=10&size=2
+HTTP 504 /api/member?id=m001 (GROUP_TIMEOUT)
+HTTP 504 /api/members?page=0&size=2 (GROUP_TIMEOUT)
+HTTP /actuator/health/readiness 200 UP 9ms
+HTTP 404 /api/member?id=unknown
+HTTP 200 /api/members?page=10&size=2
+HTTP 200 /api/members?page=0&size=2&sort=asc
+HTTP 200 /api/members?page=0&size=2&sort=desc
+HTTP 400 /api/members?sort=email
+HTTP 200 /api/member?id=m001
+HTTP 200 /api/groups/summary?memberIds=m001&memberIds=m003
+HTTP 200 /api/group?memberId=m001
+HTTP 404 /api/group?memberId=unknown
+All four API contracts verified
+PASS group app outage and recovery
+HTTP /api/member?id=m001 503 GROUP_UNAVAILABLE 319ms
+HTTP /api/member?id=absent 404 MEMBER_NOT_FOUND 8ms
+HTTP /api/members?page=10&size=2 200  8ms
+HTTP /actuator/health/readiness 200 UP 6ms
+HTTP /api/member?id=m001 200  18ms
+PASS group DB outage and recovery
+HTTP 404 /api/member?id=unknown
+HTTP 200 /api/members?page=10&size=2
+HTTP 200 /api/members?page=0&size=2&sort=asc
+HTTP 200 /api/members?page=0&size=2&sort=desc
+HTTP 400 /api/members?sort=email
+HTTP 200 /api/member?id=m001
+HTTP 200 /api/groups/summary?memberIds=m001&memberIds=m003
+HTTP 200 /api/group?memberId=m001
+HTTP 404 /api/group?memberId=unknown
+All four API contracts verified
+PASS both public and internal endpoints after restart with persisted data

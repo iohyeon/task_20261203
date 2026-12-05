@@ -1,6 +1,6 @@
 # 검증 방법과 결과
 
-이 문서는 실제로 실행한 명령과 그 결과만 적습니다. 실행하지 않은 항목은 그렇게 표시합니다. 기준 코드는 아래 커밋이며, 그 뒤의 문서 커밋은 실행 결과를 바꾸지 않습니다.
+이 문서는 실제로 실행한 명령과 그 결과만 적습니다. 실행하지 않은 항목은 그렇게 표시합니다. 두 서비스와 실행 설정을 대상으로 했으며, 이후 문서와 제출 이력 정리는 실행 코드를 바꾸지 않았습니다.
 
 ## 환경
 
@@ -21,7 +21,7 @@
 | 깨끗한 복제본 빌드 | `git clone` 뒤 `./gradlew clean build --no-daemon` | 아래 "최종 재현" 절. 1분 23초, 테스트 48개 통과, JAR 두 개 생성 |
 | 두 산출물 | `member-service/build/libs/member-service.jar`, `group-service/build/libs/group-service.jar` | 각 약 31MB. 멤버 JAR에 `groupservice/` 클래스 0개, 그룹 JAR에 `memberservice/` 클래스 0개 |
 | 그룹 테스트 | `./gradlew :group-service:test` | 17개. 컨트롤러 없는 상태에서 9개 실패(`docs/evidence/group-api-red.xml`), 구현 뒤 17개 통과(`group-api-green.xml`) |
-| 멤버 테스트 | `./gradlew :member-service:test` | 31개. 유스케이스와 어댑터가 TODO인 상태에서 30개 전부 실패(`member-api-red.xml`), 구현 뒤 전부 통과(`member-api-green.xml`, `group-http-client-green.xml`) |
+| 멤버 테스트 | `./gradlew :member-service:test` | 31개. 유스케이스와 어댑터가 TODO인 상태에서 30개 실패(`member-api-red.xml`), 구현 뒤 전부 통과(`member-api-green.xml`, `group-http-client-green.xml`) |
 | 전체 | `./gradlew test` | 48개 통과 (워밍업 추가 뒤 재실행) |
 
 통합 테스트는 클래스마다 `postgres:17.12-bookworm` Testcontainers를 `--encoding=UTF8 --locale=C`로 띄우고 실제 Flyway 마이그레이션을 적용합니다.
@@ -167,7 +167,7 @@
 
 ## 최종 재현
 
-문서 커밋(현재 이력에서 `1b0b084`, 이력 정리 전 `d3f285e`)을 새 디렉터리에 복제해 처음부터 실행했습니다 (`docs/evidence/final-reproduction.txt`). 호스트의 Gradle 캐시와 Docker 레이어 캐시는 지우지 않았으므로 시간은 두 번째 실행 기준입니다.
+구현을 마친 버전을 새 디렉터리에 복제해 처음부터 실행했습니다 (`docs/evidence/final-reproduction.txt`). 호스트의 Gradle 캐시와 Docker 레이어 캐시는 지우지 않았으므로 시간은 두 번째 실행 기준입니다.
 
 | 단계 | 결과 |
 |---|---|
@@ -178,9 +178,28 @@
 | `docker compose stop group-service` 직후 `scripts/smoke.py --group-down` | 첫 실행에서 `/api/member?id=m001`이 504 `GROUP_TIMEOUT`을 돌려줘 당시 스크립트(503만 허용)가 실패했습니다. 멤버 로그는 `group call timed out: ConnectException`으로, 컨테이너가 멈춘 직후 DNS 이름이 아직 풀리고 연결만 250ms 안에 되지 않은 경우입니다. 이후 12회 반복 측정에서는 모두 `UnresolvedAddressException`으로 503이었습니다. 계약상 연결 시간 초과는 504이므로 서비스는 계약대로 동작했고, 스크립트가 503 또는 504를 모두 장애 응답으로 받도록 고친 뒤 재실행해 통과했습니다. README에도 이 순간의 504 가능성을 적었습니다 |
 | `docker compose up --wait group-service` 뒤 `scripts/smoke.py` | 통과 |
 
+## 구현 전 SQL 검증
+
+설계 단계에는 두 PostgreSQL 17.12 인스턴스에 스키마와 시드를 먼저 적용했습니다. 저장소 분리, 중복 시드, 정렬과 페이지 경계, 소속과 그룹 인원 집계, 제약의 SQLSTATE, 인덱스, 한쪽 DB 정지와 볼륨 보존, 10,000행에서의 실행 계획까지 [25개 항목](evidence/design-postgresql.txt)을 확인했습니다. 최초 스크립트에서는 PostgreSQL 17에 없는 로케일 설정을 조회해 실패했습니다. 조회를 `pg_database.datcollate`로 바꿔 같은 이미지에서 다시 실행했습니다. 이 단계에는 Flyway를 통한 앱 기동과 HTTP 호출이 없었으므로 아래 재현과 구분합니다.
+
+## 독립 재현
+
+구현 세션과 별도로 새 디렉터리에 복제했습니다. 호스트 Gradle 캐시와 Docker 이미지 캐시는 유지했고, 기존에 실험한 볼륨과 섞이지 않게 별도 Compose 프로젝트로 기동했습니다. [확인한 명령의 결과](evidence/independent-reproduction.txt)에서 다음을 확인했습니다.
+
+| 항목 | 관찰한 결과 |
+|---|---|
+| `./gradlew clean build --no-daemon` | 그룹 17개, 멤버 31개 전체 통과. 각 서비스 JAR에서 자체 클래스는 Java 25였고 상대 서비스 클래스는 없었습니다. |
+| `docker compose up --build --wait` 및 smoke | 네 컨테이너가 healthy였고 공개 멤버 포트만 호스트에 게시됐습니다. Flyway가 각 DB에서 마이그레이션 두 개를 적용했습니다. 멤버 컨테이너에서는 그룹 DB 주소가 해석되지 않았고, 멤버와 그룹 API 네 개가 응답했습니다. |
+| 소속 데이터 불일치 | 검증용 그룹 DB에서 데모 소속 한 건을 제거하자 공개 상세와 목록 모두 502 `GROUP_DATA_INCONSISTENT`. 해당 행을 복구하자 다시 200이었습니다. |
+| 그룹 앱 중단 | 상세와 목록에 504 `GROUP_TIMEOUT`을 관찰했습니다. 없는 멤버는 404, 빈 페이지와 멤버 readiness는 200을 유지했습니다. 그룹 앱을 다시 띄운 뒤 smoke가 통과했습니다. |
+| 그룹 DB 중단 | 내부 상세는 503 `DATA_STORE_UNAVAILABLE`, 공개 상세는 503 `GROUP_UNAVAILABLE`. 없는 멤버의 404, 빈 페이지의 200, 멤버 readiness는 유지됐고 DB 복구 후 상세는 200으로 돌아왔습니다. |
+| 볼륨 보존 | 검증용 표식 행을 넣고 볼륨을 유지한 채 재기동했습니다. 표식과 기존 소속 5건이 남았고 재기동 뒤 smoke가 통과했습니다. |
+
+이 재현에서 부하를 다시 발생시키지는 않았습니다. 앞서 측정한 k6 결과의 최초 지연과 재시도는 [부하 검증](LOAD_TEST.md)에 남겼습니다.
+
 ## 실행하지 않은 것
 
 - 100,000명 규모의 부하와 실행 계획 비교
-- 다른 AI 또는 다른 사람의 독립 코드 검토, CI 실행 (이 저장소에는 CI 설정이 없습니다)
+- 외부 리뷰어 검토와 CI 실행 (이 저장소에는 CI 설정이 없습니다)
 - 호스트 OS가 다른 환경에서의 Compose 기동 (macOS Intel, linux/amd64 이미지만 확인)
 - 편중 조건의 실행 계획 반복 측정
