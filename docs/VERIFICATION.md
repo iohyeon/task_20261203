@@ -22,7 +22,9 @@
 | 두 산출물 | `member-service/build/libs/member-service.jar`, `group-service/build/libs/group-service.jar` | 각 약 31MB. 멤버 JAR에 `groupservice/` 클래스 0개, 그룹 JAR에 `memberservice/` 클래스 0개 |
 | 그룹 테스트 | `./gradlew :group-service:test` | 17개. 컨트롤러 없는 상태에서 9개 실패(`docs/evidence/group-api-red.xml`), 구현 뒤 17개 통과(`group-api-green.xml`) |
 | 멤버 테스트 | `./gradlew :member-service:test` | 31개. 유스케이스와 어댑터가 TODO인 상태에서 30개 실패(`member-api-red.xml`), 구현 뒤 전부 통과(`member-api-green.xml`, `group-http-client-green.xml`) |
-| 전체 | `./gradlew test` | 48개 통과 (워밍업 추가 뒤 재실행) |
+| 전체 (구현 완료 시점) | `./gradlew test` | 48개 통과 (워밍업 추가 뒤 재실행) |
+| 전체 (그룹 HTTP 관측 추가 뒤) | `./gradlew clean build --offline --no-daemon` | 49개 통과 (아래 "그룹 HTTP 관측 변경 검증") |
+| **전체 (현재, 결함 수정 뒤)** | `./gradlew clean build --no-daemon` | **55개 통과** (아래 "README 검증 뒤 결함 재현과 수정"). 위 두 줄은 각 시점의 기록으로 보존합니다 |
 
 통합 테스트는 클래스마다 `postgres:17.12-bookworm` Testcontainers를 `--encoding=UTF8 --locale=C`로 띄우고 실제 Flyway 마이그레이션을 적용합니다.
 
@@ -163,7 +165,7 @@
 
 ## 부하 검증 요약
 
-전용 프로젝트에 10,005명, 103개 그룹을 균등 분포와 한 그룹 10% 편중 분포로 넣고 k6로 20rps와 50rps, 첫 페이지와 깊은 페이지, 혼합과 목록 단독을 비교했습니다. 균등 조건의 첫 혼합 실행은 12건이 504였고 80회가 발행되지 않아 목표 요청률에 미달했습니다. 같은 조건의 재실행 두 번과 나머지 표의 실행은 오류·미발행이 없었고 p95는 약 10~26ms였습니다. 이번 규모의 성공한 실행에서는 커서나 사전 집계를 도입할 근거를 얻지 못했습니다. 측정값과 한계는 `docs/LOAD_TEST.md`에 있습니다.
+전용 프로젝트에 10,005명, 103개 그룹을 균등 분포와 한 그룹 10% 편중 분포로 넣고 k6로 20rps와 50rps, 첫 페이지와 깊은 페이지, 혼합과 목록 단독을 비교했습니다. 균등 조건의 첫 혼합 실행은 12건이 504였고 80회가 발행되지 않아 목표 요청률에 미달했습니다. 같은 조건의 재실행 두 번과 나머지 표의 실행은 오류와 미발행이 없었고 p95는 약 10~26ms였습니다. 이번 규모의 성공한 실행에서는 커서나 사전 집계를 도입할 근거를 얻지 못했습니다. 측정값과 한계는 `docs/LOAD_TEST.md`에 있습니다.
 
 ## 최종 재현
 
@@ -205,7 +207,39 @@
 
 기존 클라이언트가 그룹 상세 요청을 한 번 보내도 `http.client.requests`의 경로별 건수는 0이었습니다. 통합 테스트를 먼저 추가해 이 차이로 한 건이 실패하는 것을 확인했습니다. Boot의 Builder와 고정 URI 경로를 사용한 뒤 같은 테스트는 지표가 한 건 늘고 태그에 멤버 ID가 없는지 확인해 통과했습니다. 요청과 응답 계약, 제한 시간은 바꾸지 않았습니다.
 
-전체 오프라인 빌드에서 그룹 17개와 멤버 32개를 합쳐 **49개 테스트**가 통과했습니다. 별도 Compose 프로젝트에서 네 API, 소속 누락, 그룹 앱·DB 장애와 복구, 같은 볼륨 재기동을 다시 확인했습니다. 이 변경을 대상으로 k6는 다시 실행하지 않았습니다. [관련 검증 출력](evidence/http-observation-check.txt)
+전체 오프라인 빌드에서 그룹 17개와 멤버 32개를 합쳐 **49개 테스트**가 통과했습니다. 별도 Compose 프로젝트에서 네 API, 소속 누락, 그룹 앱과 DB 장애와 복구, 같은 볼륨 재기동을 다시 확인했습니다. 이 변경을 대상으로 k6는 다시 실행하지 않았습니다. [관련 검증 출력](evidence/http-observation-check.txt)
+
+## README 검증 뒤 결함 재현과 수정
+
+`verify-doc` 스킬로 README의 명령과 주장을 현재 코드, 테스트, 실행 기록에 대조한 뒤(원천은 그 셋과 패킷 계약 문서로 한정) 코드에 남은 결함을 테스트로 먼저 재현하고 고쳤습니다.
+
+| 결함 | 변경 전 재현 (`docs/evidence/group-http-client-defects-red.xml`, `member-openapi-schema-red.xml`) | 수정 | 변경 후 |
+|---|---|---|---|
+| 존재하지 않는 날짜 | 그룹 상세의 `registeredDate`가 `2026-02-30 10:00`, `2026-04-31 00:00`, `2026-02-28 24:00`일 때 예외 없이 보정돼 통과 | `DateTimeFormatter`에 `ResolverStyle.STRICT`(`uuuu` 연도) 적용 | 세 값 모두 502 `GROUP_BAD_RESPONSE` |
+| 맞지 않는 Content-Type | `text/html`로 온 성공 본문을 해석했고, `text/html`이나 `application/json`으로 온 문제 문서의 `code`를 계약 코드로 인정해 503으로 분류 | 200은 `application/json`일 때만 해석, 404와 503의 코드는 `application/problem+json`일 때만 인정 | 각각 502. `application/problem+json; charset=utf-8`은 계속 인정 |
+| 허용 크기를 넘는 본문 | 응답 본문을 `readAllBytes`로 끝까지 버퍼링 | `MAX_BODY_BYTES`(256KiB)까지만 읽고 넘으면 더 받지 않고 502 | 256KiB + 4KiB 본문이 400ms 안에 502, 정확히 256KiB는 정상 해석 |
+| 공개 OpenAPI의 고정 포트 | `servers[0].url`이 `http://127.0.0.1:8080` | 문서 위치 기준 상대 주소 `/` | `MemberApiTest`가 `:8080` 부재와 상대 주소를 확인 |
+| 응답과 명세 스키마 대조 없음 | 경로 이름 집합만 비교 | 테스트용 검사기 `OpenApiSchema`가 `$ref`, `required`, `type`, `enum`, `pattern`, 범위를 대조 | 멤버 200, 400, 404, 502, 503, 504와 그룹 200, 400, 404, 500, 503 응답이 각 서비스의 `openapi.json`과 일치 |
+
+변경 전 전체 테스트는 55개 중 5개 실패(위 결함 재현 테스트), 변경 후 55개 통과입니다. 연결 거부 503, 헤더와 본문 지연 504, 끊긴 본문 503의 기존 테스트는 그대로 통과했습니다. 수정한 파일은 `RestClientGroupClient.kt`, 멤버 `openapi.json`, 테스트 `GroupHttpClientTest.kt`, `MemberApiTest.kt`, `GroupApiTest.kt`, `GroupDataStoreFailureTest.kt`, `FakeGroupServer.kt`, 테스트 헬퍼 `OpenApiSchema.kt`(두 모듈)입니다.
+
+### 미디어 타입 경계 확인
+
+파싱할 수 없는 Content-Type은 예외가 그룹 오류로 변환되지 않았고, `application/*+json` 응답은 저장소 장애 형식과 호환된다고 판단해 503으로 분류했습니다. 두 경우를 테스트로 먼저 재현했습니다. MIME 타입과 하위 타입이 각각 계약값과 일치할 때만 응답을 받아들이고, 파싱 오류도 502 `GROUP_BAD_RESPONSE`로 변환하도록 고쳤습니다. 정상 응답에 붙는 `charset` 같은 매개변수는 계속 허용합니다.
+
+HTTP 클라이언트 테스트는 수정 전 16개 중 2개 실패, 수정 후 모두 통과했습니다. 깨끗한 복제본의 `./gradlew clean build --no-daemon`에서는 그룹 18개와 멤버 39개, 총 57개가 통과했고 실패, 오류, 건너뜀은 없었습니다.
+
+## 제출 로그 검사 범위
+
+마스킹은 과제 안내대로 `***`입니다. 검사는 JSON `\u` 이스케이프와 URL 퍼센트 인코딩을 여러 번 풀어 낸 뒤 확정 목록(한글 회사 이름, 영문 약칭, 개인 식별 정보, 개인 작업 폴더 이름)을 찾는 방식으로 했고, 값은 기록하지 않고 건수만 남겼습니다.
+
+| 범위 | 결과 |
+|---|---|
+| 검사 전 작업 트리 | 구현 세션 사본에 회사 이름 6종 268건, 설계 세션 사본에 URL 인코딩된 회사 이름 1종 42건과 영문 약칭, 개인 이메일 7건이 남아 있었습니다. 이전 사본은 당시 원격의 머지된 PR 참조에서도 접근할 수 있었습니다. |
+| 작업 트리의 `ai-logs/` 사본 3개와 큰 도구 결과 4개 | 자동 저장 원본에서 사본을 다시 만들고, 이벤트의 수, 순서와 구조가 유지됨을 확인했습니다. 수록 범위는 [AI 사용 기록](../AI_USAGE.md#제출-사본)에 있습니다. |
+| 제출 이력 전체 | 제출할 브랜치에서 도달하는 Git 파일과 커밋을 다시 검사했습니다. 민감정보가 남아 있던 기존 원격 PR과 정리 전 이력은 비공개 보관본에 남겼고 제출본으로 옮기지 않았습니다. |
+
+`scripts/ai_logs.py`는 퍼센트 인코딩 변형도 치환하고, 원본이 없는 사본을 제자리에서 다시 가리는 `remask`를 제공합니다.
 
 ## 실행하지 않은 것
 

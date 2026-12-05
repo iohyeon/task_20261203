@@ -12,6 +12,8 @@ import memberservice.query.Permission
 import memberservice.query.Pricing
 import org.slf4j.LoggerFactory
 import org.springframework.http.HttpHeaders
+import org.springframework.http.InvalidMediaTypeException
+import org.springframework.http.MediaType
 import org.springframework.http.client.JdkClientHttpRequestFactory
 import org.springframework.web.client.ResourceAccessException
 import org.springframework.web.client.RestClient
@@ -29,6 +31,7 @@ import java.time.LocalDateTime
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
+import java.time.format.ResolverStyle
 import java.util.concurrent.TimeoutException
 
 /**
@@ -46,7 +49,7 @@ class RestClientGroupClient private constructor(
     override fun summaries(memberIds: List<String>): List<GroupSummary> {
         val response = exchange("/api/groups/summary") { it.queryParam("memberIds", *memberIds.toTypedArray()).build() }
         return when (response.status) {
-            200 -> parseSummaries(response.json(), memberIds.toSet())
+            200 -> if (response.isJson()) parseSummaries(response.json(), memberIds.toSet()) else bad("success body is not application/json")
             503 -> storeOutage(response)
             else -> unexpected(response)
         }
@@ -55,14 +58,14 @@ class RestClientGroupClient private constructor(
     override fun membership(memberId: String): GroupMembership {
         val response = exchange("/api/group") { it.queryParam("memberId", memberId).build() }
         return when (response.status) {
-            200 -> parseMembership(response.json(), memberId)
+            200 -> if (response.isJson()) parseMembership(response.json(), memberId) else bad("success body is not application/json")
             404 -> if (response.problemCode() == "GROUP_MEMBERSHIP_NOT_FOUND") throw GroupMembershipMissing() else unexpected(response)
             503 -> storeOutage(response)
             else -> unexpected(response)
         }
     }
 
-    private class RawResponse(val status: Int, val body: ByteArray, private val json: JsonMapper) {
+    private class RawResponse(val status: Int, val contentType: MediaType?, val body: ByteArray, private val json: JsonMapper) {
         fun json(): JsonNode = try {
             if (body.isEmpty()) throw GroupBadResponse("empty body")
             json.readTree(body)
@@ -72,11 +75,27 @@ class RestClientGroupClient private constructor(
             throw GroupBadResponse("unparseable JSON from group service", ex)
         }
 
-        fun problemCode(): String? = try {
+        private fun hasType(expected: MediaType): Boolean =
+            contentType != null && contentType.type.equals(expected.type, ignoreCase = true) &&
+                contentType.subtype.equals(expected.subtype, ignoreCase = true)
+
+        fun isJson(): Boolean = hasType(MediaType.APPLICATION_JSON)
+
+        /** 문서화된 오류 계약은 application/problem+json으로만 인정한다. */
+        fun problemCode(): String? = if (!hasType(MediaType.APPLICATION_PROBLEM_JSON)) null else try {
             json.readTree(body).get("code")?.takeIf { it.isString }?.asString()
         } catch (ex: RuntimeException) {
             null
         }
+    }
+
+    /** 허용 크기까지만 읽고 그보다 길면 본문을 더 받지 않는다. */
+    private class BodyTooLarge : RuntimeException("group response body exceeds $MAX_BODY_BYTES bytes")
+
+    private fun readBounded(stream: java.io.InputStream): ByteArray {
+        val bytes = stream.readNBytes(MAX_BODY_BYTES + 1)
+        if (bytes.size > MAX_BODY_BYTES) throw BodyTooLarge()
+        return bytes
     }
 
     private fun exchange(path: String, uri: (org.springframework.web.util.UriBuilder) -> java.net.URI): RawResponse {
@@ -88,12 +107,18 @@ class RestClientGroupClient private constructor(
                 .header(HttpHeaders.ACCEPT, "application/json, application/problem+json")
                 .exchange { _, response ->
                     headersReceived = true
-                    RawResponse(response.statusCode.value(), response.body.readAllBytes(), json)
+                    RawResponse(response.statusCode.value(), response.headers.contentType, readBounded(response.body), json)
                 }
         } catch (ex: ResourceAccessException) {
             throw classifyIo(ex, headersReceived, Duration.ofNanos(System.nanoTime() - started))
         } catch (ex: UncheckedIOException) {
             throw classifyIo(ex, headersReceived, Duration.ofNanos(System.nanoTime() - started))
+        } catch (ex: BodyTooLarge) {
+            log.warn("group response exceeded {} bytes", MAX_BODY_BYTES)
+            throw GroupBadResponse(ex.message ?: "group response too large", ex)
+        } catch (ex: InvalidMediaTypeException) {
+            log.warn("group response has an invalid Content-Type")
+            throw GroupBadResponse("invalid Content-Type from group service", ex)
         } catch (ex: RestClientException) {
             throw GroupBadResponse("group call failed before a response was read", ex)
         }
@@ -183,7 +208,10 @@ class RestClientGroupClient private constructor(
     }
 
     companion object {
-        private val apiTime: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
+        /** 그룹 응답 본문 허용 크기. 50개 그룹 요약도 수 KB이므로 넉넉한 상한이다. */
+        const val MAX_BODY_BYTES: Int = 256 * 1024
+
+        private val apiTime: DateTimeFormatter = DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm").withResolverStyle(ResolverStyle.STRICT)
 
         fun create(
             builder: RestClient.Builder,

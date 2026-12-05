@@ -8,6 +8,7 @@ import re
 import sys
 import tempfile
 from pathlib import Path
+from urllib.parse import quote
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -91,11 +92,15 @@ def needles(path):
         for item in literals
     ):
         raise ValueError("mask list must contain nonempty sensitive strings")
-    variants = {
-        json.dumps(item, ensure_ascii=ascii_mode)[1:-1].encode("utf-8")
-        for item in literals
-        for ascii_mode in (True, False)
-    }
+    variants = set()
+    for item in literals:
+        for ascii_mode in (True, False):
+            variants.add(json.dumps(item, ensure_ascii=ascii_mode)[1:-1].encode("utf-8"))
+        # 경로나 URL 안에 퍼센트 인코딩으로 들어간 같은 문자열도 가린다.
+        encoded = quote(item, safe="")
+        if encoded != item:
+            variants.add(encoded.encode("utf-8"))
+            variants.add(encoded.lower().encode("utf-8"))
     return sorted(variants, key=lambda value: (-len(value), value))
 
 
@@ -156,6 +161,16 @@ def verify(session, literals, candidate):
             raise ValueError(f"sidecar copy differs or is missing: {relative}")
 
 
+def remask(paths, literals):
+    """원본을 따로 보관하지 않은 사본에 같은 치환을 적용한다. 이벤트 구조가 바뀌면 거부한다."""
+    for path in paths:
+        data = path.read_bytes()
+        masked = mask_bytes(data, literals) if path.suffix == ".jsonl" else mask_plain(data, literals)
+        if masked != data:
+            path.write_bytes(masked)
+            print(f"remasked {path}")
+
+
 def audit(paths, literals):
     findings = 0
     values = needles(literals) if literals else []
@@ -185,6 +200,9 @@ def main():
     compare.add_argument("--session", required=True)
     compare.add_argument("--literals", required=True, type=Path)
     compare.add_argument("candidate", type=Path)
+    again = sub.add_parser("remask")
+    again.add_argument("--literals", required=True, type=Path)
+    again.add_argument("paths", nargs="+", type=Path)
     check = sub.add_parser("audit")
     check.add_argument("--literals", type=Path)
     check.add_argument("paths", nargs="+", type=Path)
@@ -195,6 +213,8 @@ def main():
         print(snapshot(args.source, args.session).relative_to(ROOT))
     elif args.command == "mask":
         print(mask(args.session, args.literals).relative_to(ROOT))
+    elif args.command == "remask":
+        remask(args.paths, args.literals)
     elif args.command == "verify":
         verify(args.session, args.literals, args.candidate)
         print("Verified original with only the supplied masks")

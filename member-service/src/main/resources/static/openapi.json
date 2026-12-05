@@ -6,7 +6,8 @@
   },
   "servers": [
     {
-      "url": "http://127.0.0.1:8080"
+      "url": "/",
+      "description": "이 문서를 받은 호스트와 포트. 기본은 http://127.0.0.1:8080이며 MEMBER_PORT로 바꿀 수 있습니다."
     }
   ],
   "paths": {

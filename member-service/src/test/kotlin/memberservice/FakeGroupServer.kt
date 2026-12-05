@@ -65,6 +65,15 @@ class FakeGroupServer : AutoCloseable {
         }
     }
 
+    /** 허용 크기를 넘는 본문을 보낸다. 공백을 채운 뒤 올바른 JSON으로 끝난다. */
+    fun respondOversized(totalBytes: Int) {
+        script = { exchange ->
+            val tail = """{"groups":[]}"""
+            val padding = " ".repeat(totalBytes - tail.length)
+            write(exchange, 200, padding + tail, "application/json")
+        }
+    }
+
     /** 헤더와 본문 일부만 보내고 연결을 끊는다. 시간 초과가 아닌 연결 중단이다. */
     fun truncateBody() {
         script = { exchange ->
