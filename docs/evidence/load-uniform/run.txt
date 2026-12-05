@@ -1,0 +1,63 @@
+=== 2026-12-06 01:58:11 KST load project skew=off
+up exit=0 after 54s
+memberships|10005
+largest group|bench-g0097|100
+distinct groups|103
+members|10005
+-- first page ids and their groups
+m001,m002,bench-m000001,bench-m000002,bench-m000003,bench-m000004,bench-m000005,bench-m000006,bench-m000007,bench-m000008,bench-m000009,bench-m000010,bench-m000011,bench-m000012,bench-m000013,bench-m000014,bench-m000015,bench-m000016,bench-m000017,bench-m000018
+bench-g0001|1
+bench-g0002|1
+bench-g0003|1
+bench-g0004|1
+bench-g0005|1
+bench-g0006|1
+bench-g0007|1
+bench-g0008|1
+bench-g0009|1
+bench-g0010|1
+bench-g0011|1
+bench-g0012|1
+bench-g0013|1
+bench-g0014|1
+bench-g0015|1
+bench-g0016|1
+bench-g0017|1
+bench-g0018|1
+g001|2
+-- explain: first page (20), summary with the 20 first-page ids
+-- explain: deep page offset 9980, summary with 50 ids
+-- warm-up and smoke on load stack
+expected empty page
+-- k6 warmup
+http_req_duration: count=101 p50=16.9 p95=38.9 p99=62.2 max=258.3
+member_list_ms: count=71 p50=17.9 p95=38.5 p99=52.5 max=62.2
+member_detail_ms: count=30 p50=14.9 p95=50.6 p99=201.3 max=258.3
+http_req_failed rate= 0 checks rate= 1 dropped_iterations= 0 iterations= 101
+-- k6 mixed-r20-p0
+http_req_duration: count=520 p50=12.4 p95=832.5 p99=2735.7 max=3073.7
+member_list_ms: count=364 p50=12.9 p95=869.1 p99=2611.1 max=3012.2
+member_detail_ms: count=156 p50=10.6 p95=794.8 p99=3027.6 max=3073.7
+http_req_failed rate= 0.023076923076923078 checks rate= 0.9769230769230769 dropped_iterations= 80 iterations= 520
+-- k6 list-r20-p0
+http_req_duration: count=601 p50=10.0 p95=25.4 p99=112.3 max=222.1
+member_list_ms: count=601 p50=10.0 p95=25.4 p99=112.3 max=222.1
+http_req_failed rate= 0 checks rate= 1 dropped_iterations= 0 iterations= 601
+-- k6 list-r20-p499
+http_req_duration: count=600 p50=8.6 p95=14.0 p99=30.4 max=79.0
+member_list_ms: count=600 p50=8.6 p95=14.0 p99=30.4 max=79.0
+http_req_failed rate= 0 checks rate= 1 dropped_iterations= 0 iterations= 600
+-- k6 list-r50-p0
+http_req_duration: count=1501 p50=6.9 p95=14.3 p99=31.5 max=69.9
+member_list_ms: count=1501 p50=6.9 p95=14.3 p99=31.5 max=69.9
+http_req_failed rate= 0 checks rate= 1 dropped_iterations= 0 iterations= 1501
+-- k6 list-r50-p499
+http_req_duration: count=1501 p50=7.7 p95=12.7 p99=21.5 max=39.8
+member_list_ms: count=1501 p50=7.7 p95=12.7 p99=21.5 max=39.8
+http_req_failed rate= 0 checks rate= 1 dropped_iterations= 0 iterations= 1501
+member-group-load-member-service-1 cpu=0.28% mem=347.2MiB / 7.655GiB
+member-group-load-group-service-1 cpu=0.07% mem=336.1MiB / 7.655GiB
+member-group-load-group-db-1 cpu=0.01% mem=51.33MiB / 7.655GiB
+member-group-load-member-db-1 cpu=0.03% mem=48.43MiB / 7.655GiB
+=== 2026-12-06 02:02:13 KST load done skew=off
+load-off-exit=0

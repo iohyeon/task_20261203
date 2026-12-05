@@ -22,7 +22,7 @@
 docker compose up --build --wait
 ```
 
-두 DB가 준비되면 각 앱이 자기 Flyway 마이그레이션(`db/migration/V1__*.sql`)과 데모 시드(`db/demo/R__*.sql`)를 적용하고 readiness가 올라옵니다. 기본 포트 8080을 다른 작업이 쓰고 있다면 멤버 포트만 바꿉니다.
+두 DB가 준비되면 각 앱이 자기 Flyway 마이그레이션(`db/migration/V1__*.sql`)과 데모 시드(`db/demo/R__*.sql`)를 적용하고 readiness가 올라옵니다. 각 앱은 기동 직후 존재하지 않는 ID로 자기 API를 한 번 호출해 첫 요청 지연을 줄입니다. 멤버의 워밍업은 그룹을 호출하지 않습니다. 기본 포트 8080을 다른 작업이 쓰고 있다면 멤버 포트만 바꿉니다.
 
 ```bash
 MEMBER_PORT=18080 docker compose up --build --wait

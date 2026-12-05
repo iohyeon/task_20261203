@@ -1,0 +1,246 @@
+2026-12-06 01:48:47 KST
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.15kB done
+#1 DONE 0.0s
+
+#2 [group-service internal] load build definition from Dockerfile
+#2 transferring dockerfile: 718B 0.0s done
+#2 DONE 0.0s
+
+#3 [member-service] resolve image config for docker-image://docker.io/docker/dockerfile:1
+#3 ...
+
+#4 [auth] docker/dockerfile:pull token for registry-1.docker.io
+#4 DONE 0.0s
+
+#3 [member-service] resolve image config for docker-image://docker.io/docker/dockerfile:1
+#3 DONE 3.7s
+
+#5 [group-service] docker-image://docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
+#5 resolve docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183 0.0s done
+#5 CACHED
+
+#6 [group-service internal] load metadata for docker.io/library/eclipse-temurin:25-jre-noble
+#6 ...
+
+#7 [auth] library/eclipse-temurin:pull token for registry-1.docker.io
+#7 DONE 0.0s
+
+#8 [member-service internal] load metadata for docker.io/library/eclipse-temurin:25-jdk-noble
+#8 DONE 1.4s
+
+#6 [group-service internal] load metadata for docker.io/library/eclipse-temurin:25-jre-noble
+#6 DONE 1.4s
+
+#9 [member-service internal] load .dockerignore
+#9 transferring context: 159B done
+#9 DONE 0.0s
+
+#10 [group-service build 1/7] FROM docker.io/library/eclipse-temurin:25-jdk-noble@sha256:e1a6ad3d4280bd8c0e501c240b51c85534caf2322a2ae9156fc64ed263f3892f
+#10 resolve docker.io/library/eclipse-temurin:25-jdk-noble@sha256:e1a6ad3d4280bd8c0e501c240b51c85534caf2322a2ae9156fc64ed263f3892f 0.0s done
+#10 DONE 0.0s
+
+#11 [member-service stage-1 1/4] FROM docker.io/library/eclipse-temurin:25-jre-noble@sha256:22979b66470fe2b26bfe2716793388ddcc131cc6965772f1d0383c8154138fdd
+#11 resolve docker.io/library/eclipse-temurin:25-jre-noble@sha256:22979b66470fe2b26bfe2716793388ddcc131cc6965772f1d0383c8154138fdd 0.0s done
+#11 DONE 0.0s
+
+#12 [group-service internal] load build context
+#12 transferring context: 39.89kB 0.0s done
+#12 DONE 0.0s
+
+#13 [group-service build 2/7] WORKDIR /workspace
+#13 CACHED
+
+#14 [group-service build 3/7] COPY gradlew settings.gradle.kts build.gradle.kts gradle.properties ./
+#14 CACHED
+
+#15 [group-service build 4/7] COPY gradle ./gradle
+#15 CACHED
+
+#16 [member-service build 5/7] COPY member-service ./member-service
+#16 DONE 0.1s
+
+#17 [group-service build 6/7] COPY group-service ./group-service
+#17 DONE 0.1s
+
+#18 [member-service build 7/7] RUN chmod +x gradlew     && ./gradlew --no-daemon ":member-service:bootJar"     && cp "member-service/build/libs/member-service.jar" /tmp/app.jar
+#18 2.310 Fetching distribution.
+#18 2.311 Downloading https://services.gradle.org/distributions/gradle-9.3.0-bin.zip
+#18 5.847 .............10%.............20%.............30%.............40%.
+#18 ...
+
+#19 [group-service build 7/7] RUN chmod +x gradlew     && ./gradlew --no-daemon ":group-service:bootJar"     && cp "group-service/build/libs/group-service.jar" /tmp/app.jar
+#19 2.309 Fetching distribution.
+#19 2.315 Downloading https://services.gradle.org/distributions/gradle-9.3.0-bin.zip
+#19 5.899 .........
+#19 ...
+
+#18 [member-service build 7/7] RUN chmod +x gradlew     && ./gradlew --no-daemon ":member-service:bootJar"     && cp "member-service/build/libs/member-service.jar" /tmp/app.jar
+#18 5.847 .............10%.............20%.............30%.............40%.............50%.............60%.............70%.............80%.............90%.............100%
+#18 ...
+
+#19 [group-service build 7/7] RUN chmod +x gradlew     && ./gradlew --no-daemon ":group-service:bootJar"     && cp "group-service/build/libs/group-service.jar" /tmp/app.jar
+#19 5.899 .............10%.............20%.............30%.............40%.............50%.............60%.............70%.............80%.............90%.............100%
+#19 ...
+
+#18 [member-service build 7/7] RUN chmod +x gradlew     && ./gradlew --no-daemon ":member-service:bootJar"     && cp "member-service/build/libs/member-service.jar" /tmp/app.jar
+#18 23.56 
+#18 23.57 Welcome to Gradle 9.3.0!
+#18 23.57 
+#18 23.57 Here are the highlights of this release:
+#18 23.57  - Test reporting improvements
+#18 23.57  - Error and warning improvements
+#18 23.57  - Build authoring improvements
+#18 23.57 
+#18 23.57 For more details see https://docs.gradle.org/9.3.0/release-notes.html
+#18 23.57 
+#18 23.86 To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.3.0/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+#18 27.16 Daemon will be stopped at the end of the build 
+#18 ...
+
+#19 [group-service build 7/7] RUN chmod +x gradlew     && ./gradlew --no-daemon ":group-service:bootJar"     && cp "group-service/build/libs/group-service.jar" /tmp/app.jar
+#19 26.42 
+#19 26.42 Welcome to Gradle 9.3.0!
+#19 26.42 
+#19 26.42 Here are the highlights of this release:
+#19 26.42  - Test reporting improvements
+#19 26.42  - Error and warning improvements
+#19 26.42  - Build authoring improvements
+#19 26.42 
+#19 26.42 For more details see https://docs.gradle.org/9.3.0/release-notes.html
+#19 26.42 
+#19 26.72 To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.3.0/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+#19 30.52 Daemon will be stopped at the end of the build 
+#19 ...
+
+#18 [member-service build 7/7] RUN chmod +x gradlew     && ./gradlew --no-daemon ":member-service:bootJar"     && cp "member-service/build/libs/member-service.jar" /tmp/app.jar
+#18 122.7 > Task :member-service:checkKotlinGradlePluginConfigurationErrors SKIPPED
+#18 ...
+
+#19 [group-service build 7/7] RUN chmod +x gradlew     && ./gradlew --no-daemon ":group-service:bootJar"     && cp "group-service/build/libs/group-service.jar" /tmp/app.jar
+#19 128.1 > Task :group-service:checkKotlinGradlePluginConfigurationErrors SKIPPED
+#19 ...
+
+#18 [member-service build 7/7] RUN chmod +x gradlew     && ./gradlew --no-daemon ":member-service:bootJar"     && cp "member-service/build/libs/member-service.jar" /tmp/app.jar
+#18 152.7 > Task :member-service:compileKotlin
+#18 153.4 > Task :member-service:processResources
+#18 ...
+
+#19 [group-service build 7/7] RUN chmod +x gradlew     && ./gradlew --no-daemon ":group-service:bootJar"     && cp "group-service/build/libs/group-service.jar" /tmp/app.jar
+#19 158.2 > Task :group-service:compileKotlin
+#19 162.2 > Task :group-service:processResources
+#19 ...
+
+#18 [member-service build 7/7] RUN chmod +x gradlew     && ./gradlew --no-daemon ":member-service:bootJar"     && cp "member-service/build/libs/member-service.jar" /tmp/app.jar
+#18 200.6 > Task :member-service:compileJava NO-SOURCE
+#18 200.6 > Task :member-service:classes
+#18 200.8 > Task :member-service:resolveMainClassName
+#18 207.2 > Task :member-service:bootJar
+#18 207.6 
+#18 207.6 BUILD SUCCESSFUL in 3m 25s
+#18 207.6 4 actionable tasks: 4 executed
+#18 207.7 Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.3.0/userguide/configuration_cache_enabling.html
+#18 DONE 209.7s
+
+#19 [group-service build 7/7] RUN chmod +x gradlew     && ./gradlew --no-daemon ":group-service:bootJar"     && cp "group-service/build/libs/group-service.jar" /tmp/app.jar
+#19 203.3 > Task :group-service:compileJava NO-SOURCE
+#19 203.3 > Task :group-service:classes
+#19 203.4 > Task :group-service:resolveMainClassName
+#19 ...
+
+#20 [group-service stage-1 2/4] RUN apt-get update     && apt-get install -y --no-install-recommends curl     && rm -rf /var/lib/apt/lists/*
+#20 CACHED
+
+#21 [group-service stage-1 3/4] WORKDIR /app
+#21 CACHED
+
+#20 [member-service stage-1 2/4] RUN apt-get update     && apt-get install -y --no-install-recommends curl     && rm -rf /var/lib/apt/lists/*
+#20 CACHED
+
+#22 [member-service stage-1 4/4] COPY --from=build /tmp/app.jar /app/app.jar
+#22 DONE 0.8s
+
+#19 [group-service build 7/7] RUN chmod +x gradlew     && ./gradlew --no-daemon ":group-service:bootJar"     && cp "group-service/build/libs/group-service.jar" /tmp/app.jar
+#19 ...
+
+#23 [member-service] exporting to image
+#23 exporting layers
+#23 ...
+
+#19 [group-service build 7/7] RUN chmod +x gradlew     && ./gradlew --no-daemon ":group-service:bootJar"     && cp "group-service/build/libs/group-service.jar" /tmp/app.jar
+#19 212.5 > Task :group-service:bootJar
+#19 213.0 
+#19 213.0 BUILD SUCCESSFUL in 3m 31s
+#19 213.0 4 actionable tasks: 4 executed
+#19 213.0 Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.3.0/userguide/configuration_cache_enabling.html
+#19 DONE 214.3s
+
+#23 [member-service] exporting to image
+#23 ...
+
+#24 [group-service stage-1 4/4] COPY --from=build /tmp/app.jar /app/app.jar
+#24 DONE 0.2s
+
+#25 [group-service] exporting to image
+#25 ...
+
+#23 [member-service] exporting to image
+#23 exporting layers 3.7s done
+#23 exporting manifest sha256:345ff5cafc1872cdbc67b224bb98f8f6d05311067ca84a63e43908a01b0ce9c4 0.0s done
+#23 exporting config sha256:db12156837f8042727b2aa86ee34a8695931b7bcffb98e3203cac1baf014cf5a 0.0s done
+#23 exporting attestation manifest sha256:1acb26364ff0997ca604fcddf198bed360d3b59d5615c8fad24759b43273e8a8 0.0s done
+#23 exporting manifest list sha256:2c3e261557d77f1794975dbbde94abf54430563662da8c7a3b4ff03edef40077 0.0s done
+#23 naming to docker.io/library/member-group-query-member-service:latest 0.0s done
+#23 unpacking to docker.io/library/member-group-query-member-service:latest 2.5s done
+#23 DONE 6.7s
+
+#25 [group-service] exporting to image
+#25 ...
+
+#26 [member-service] resolving provenance for metadata file
+#26 DONE 0.3s
+
+#25 [group-service] exporting to image
+#25 exporting layers 6.0s done
+#25 exporting manifest sha256:60ac4dc91d9b0e4117d0f18a4d7e121dfd695194eac4d481115cfef1404475b3 0.0s done
+#25 exporting config sha256:93685e08ae8921aeb80242d5f186f832537eee41b8a290131781a8c2d4024527 0.0s done
+#25 exporting attestation manifest sha256:f9359f6deefcf56a4a15ce4a39ea1953df67ba9d4616be9677c87573c8cb15e1 0.0s done
+#25 exporting manifest list sha256:c4fd1120698556b48adf9b7e168a248abc5ec4be600b6096013c86a57b435eaf 0.0s done
+#25 naming to docker.io/library/member-group-query-group-service:latest done
+#25 unpacking to docker.io/library/member-group-query-group-service:latest
+#25 unpacking to docker.io/library/member-group-query-group-service:latest 1.8s done
+#25 DONE 8.0s
+
+#27 [group-service] resolving provenance for metadata file
+#27 DONE 0.1s
+ group-service  Built
+ member-service  Built
+ Container member-group-query-group-db-1  Running
+ Container member-group-query-member-db-1  Running
+ Container member-group-query-group-service-1  Recreate
+ Container member-group-query-group-service-1  Recreated
+ Container member-group-query-member-service-1  Recreate
+ Container member-group-query-member-service-1  Recreated
+ Container member-group-query-group-db-1  Waiting
+ Container member-group-query-group-db-1  Healthy
+ Container member-group-query-group-service-1  Starting
+ Container member-group-query-group-service-1  Started
+ Container member-group-query-member-db-1  Waiting
+ Container member-group-query-group-service-1  Waiting
+ Container member-group-query-member-db-1  Healthy
+ Container member-group-query-group-service-1  Healthy
+ Container member-group-query-member-service-1  Starting
+ Container member-group-query-member-service-1  Started
+ Container member-group-query-group-service-1  Waiting
+ Container member-group-query-member-service-1  Waiting
+ Container member-group-query-member-db-1  Waiting
+ Container member-group-query-group-db-1  Waiting
+ Container member-group-query-group-service-1  Healthy
+ Container member-group-query-group-db-1  Healthy
+ Container member-group-query-member-db-1  Healthy
+ Container member-group-query-member-service-1  Healthy
+
+real	4m42.375s
+user	0m1.101s
+sys	0m1.902s
+exit=0

@@ -1,0 +1,128 @@
+=== 2026-12-06 01:55:30 KST A. group-service만 중지
+ Container member-group-query-group-service-1  Stopping
+ Container member-group-query-group-service-1  Stopped
+member-group-query-group-db-1 Up 15 minutes (healthy)
+member-group-query-member-db-1 Up 15 minutes (healthy)
+member-group-query-member-service-1 Up About a minute (healthy)
+-- smoke --group-down
+HTTP 404 /api/member?id=unknown
+HTTP 200 /api/members?page=10&size=2
+HTTP 503 /api/member?id=m001
+HTTP 503 /api/members?page=0&size=2
+Group outage behavior verified
+exit=0
+-- raw
+{"detail":"The group service is not reachable.","instance":"/api/member","status":503,"title":"Service Unavailable","type":"about:blank","code":"GROUP_UNAVAILABLE"} [503 0.026715s]
+{"detail":"The group service is not reachable.","instance":"/api/members","status":503,"title":"Service Unavailable","type":"about:blank","code":"GROUP_UNAVAILABLE"} [503 0.063042s]
+{"members":[]} [200 0.011537s]
+{"detail":"No member exists with the requested id.","instance":"/api/member","status":404,"title":"Not Found","type":"about:blank","code":"MEMBER_NOT_FOUND"} [404 0.015242s]
+{"detail":"Request parameters are outside the documented contract.","instance":"/api/members","status":400,"title":"Bad Request","type":"about:blank","code":"INVALID_REQUEST"} [400 0.015268s]
+-- member readiness while group is down
+{"status":"UP"} [200 0.019852s]
+-- member-service log (last group failure lines)
+2026-12-05T16:55:37.090Z  WARN 1 --- [member-service] [nio-8080-exec-8] m.adapter.http.RestClientGroupClient     : group service unreachable: UnresolvedAddressException
+2026-12-05T16:55:37.225Z  WARN 1 --- [member-service] [nio-8080-exec-9] m.adapter.http.RestClientGroupClient     : group service unreachable: UnresolvedAddressException
+2026-12-05T16:55:37.300Z  WARN 1 --- [member-service] [io-8080-exec-10] m.adapter.http.RestClientGroupClient     : group service unreachable: UnresolvedAddressException
+-- restart group-service
+healthy after 20s
+-- smoke normal
+HTTP 404 /api/member?id=unknown
+HTTP 200 /api/members?page=10&size=2
+HTTP 200 /api/members?page=0&size=2&sort=asc
+HTTP 200 /api/members?page=0&size=2&sort=desc
+HTTP 400 /api/members?sort=email
+HTTP 200 /api/member?id=m001
+HTTP 200 /api/groups/summary?memberIds=m001&memberIds=m003
+HTTP 200 /api/group?memberId=m001
+HTTP 404 /api/group?memberId=unknown
+All four API contracts verified
+exit=0
+
+=== 2026-12-06 01:56:00 KST B. group-db만 중지
+ Container member-group-query-group-db-1  Stopping
+ Container member-group-query-group-db-1  Stopped
+member-group-query-group-service-1 Up 20 seconds (healthy)
+member-group-query-member-db-1 Up 16 minutes (healthy)
+member-group-query-member-service-1 Up About a minute (healthy)
+-- public
+{"detail":"The group service is not reachable.","instance":"/api/member","status":503,"title":"Service Unavailable","type":"about:blank","code":"GROUP_UNAVAILABLE"} [503 0.369950s]
+{"detail":"The group service is not reachable.","instance":"/api/members","status":503,"title":"Service Unavailable","type":"about:blank","code":"GROUP_UNAVAILABLE"} [503 0.328785s]
+{"members":[]} [200 0.010493s]
+{"detail":"No member exists with the requested id.","instance":"/api/member","status":404,"title":"Not Found","type":"about:blank","code":"MEMBER_NOT_FOUND"} [404 0.007504s]
+-- internal
+{"detail":"The group data store is not reachable.","instance":"/api/group","status":503,"title":"Service Unavailable","type":"about:blank","code":"DATA_STORE_UNAVAILABLE"} [503]
+{"detail":"The group data store is not reachable.","instance":"/api/groups/summary","status":503,"title":"Service Unavailable","type":"about:blank","code":"DATA_STORE_UNAVAILABLE"} [503]
+{"status":"DOWN"} [503]
+-- member readiness and member-db
+{"status":"UP"} [200 0.029991s]
+member-db rows|5
+-- group-service log
+	at org.springframework.web.method.support.InvocableHandlerMethod.doInvoke(InvocableHandlerMethod.java:250) ~[spring-web-7.0.11.jar!/:7.0.11]
+	... 43 common frames omitted
+
+-- start group-db
+ Container member-group-query-group-db-1  Starting
+ Container member-group-query-group-db-1  Started
+internal group detail back to 200 after 4s
+-- smoke normal
+HTTP 404 /api/member?id=unknown
+HTTP 200 /api/members?page=10&size=2
+HTTP 200 /api/members?page=0&size=2&sort=asc
+HTTP 200 /api/members?page=0&size=2&sort=desc
+HTTP 400 /api/members?sort=email
+HTTP 200 /api/member?id=m001
+HTTP 200 /api/groups/summary?memberIds=m001&memberIds=m003
+HTTP 200 /api/group?memberId=m001
+HTTP 404 /api/group?memberId=unknown
+All four API contracts verified
+exit=0
+
+=== 2026-12-06 01:56:14 KST C. down 후 같은 볼륨으로 재기동
+members before|5
+memberships before|5
+INSERT 0 1
+marker inserted
+ Container member-group-query-member-service-1  Stopping
+ Container member-group-query-member-service-1  Stopped
+ Container member-group-query-member-service-1  Removing
+ Container member-group-query-member-service-1  Removed
+ Container member-group-query-member-db-1  Stopping
+ Container member-group-query-group-service-1  Stopping
+ Container member-group-query-member-db-1  Stopped
+ Container member-group-query-member-db-1  Removing
+ Container member-group-query-member-db-1  Removed
+ Container member-group-query-group-service-1  Stopped
+ Container member-group-query-group-service-1  Removing
+ Container member-group-query-group-service-1  Removed
+ Container member-group-query-group-db-1  Stopping
+ Container member-group-query-group-db-1  Stopped
+ Container member-group-query-group-db-1  Removing
+ Container member-group-query-group-db-1  Removed
+ Network member-group-query_group-storage  Removing
+ Network member-group-query_member-storage  Removing
+ Network member-group-query_api  Removing
+ Network member-group-query_member-storage  Removed
+ Network member-group-query_api  Removed
+ Network member-group-query_group-storage  Removed
+volume kept: member-group-query_group-data
+volume kept: member-group-query_member-data
+up (no build) healthy after 29s
+members after|5
+memberships after|5
+marker rows|1
+flyway rows|2
+DELETE 1
+-- smoke normal
+HTTP 404 /api/member?id=unknown
+HTTP 200 /api/members?page=10&size=2
+HTTP 200 /api/members?page=0&size=2&sort=asc
+HTTP 200 /api/members?page=0&size=2&sort=desc
+HTTP 400 /api/members?sort=email
+HTTP 200 /api/member?id=m001
+HTTP 200 /api/groups/summary?memberIds=m001&memberIds=m003
+HTTP 200 /api/group?memberId=m001
+HTTP 404 /api/group?memberId=unknown
+All four API contracts verified
+exit=0
+=== 2026-12-06 01:56:48 KST done
+exit=0

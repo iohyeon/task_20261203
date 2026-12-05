@@ -1,0 +1,152 @@
+{
+    "metrics": {
+        "data_sent": {
+            "count": 62266,
+            "rate": 2075.0109147520293
+        },
+        "vus": {
+            "value": 0,
+            "min": 0,
+            "max": 0
+        },
+        "vus_max": {
+            "value": 10,
+            "min": 10,
+            "max": 10
+        },
+        "http_req_receiving": {
+            "count": 601,
+            "p(50)": 0.064,
+            "p(95)": 0.111,
+            "p(99)": 0.167,
+            "max": 0.689
+        },
+        "checks": {
+            "passes": 1202,
+            "fails": 0,
+            "thresholds": {
+                "rate==1": false
+            },
+            "value": 1
+        },
+        "http_req_connecting": {
+            "p(95)": 0,
+            "p(99)": 0.181,
+            "max": 0.209,
+            "count": 601,
+            "p(50)": 0
+        },
+        "http_req_blocked": {
+            "count": 601,
+            "p(50)": 0.005,
+            "p(95)": 0.009,
+            "p(99)": 0.237,
+            "max": 0.292
+        },
+        "data_received": {
+            "count": 850386,
+            "rate": 28339.065168026194
+        },
+        "iteration_duration": {
+            "p(95)": 11.323756,
+            "p(99)": 17.825226,
+            "max": 59.970511,
+            "count": 601,
+            "p(50)": 6.479396
+        },
+        "http_reqs": {
+            "count": 601,
+            "rate": 20.028290877300122
+        },
+        "http_req_duration{expected_response:true}": {
+            "count": 601,
+            "p(50)": 6.186,
+            "p(95)": 10.814,
+            "p(99)": 17.57,
+            "max": 59.712
+        },
+        "member_detail_ms": {
+            "count": 180,
+            "p(50)": 5.757,
+            "p(95)": 9.592399999999989,
+            "p(99)": 26.78496,
+            "max": 42.756
+        },
+        "dropped_iterations": {
+            "count": 0,
+            "rate": 0,
+            "thresholds": {
+                "count==0": false
+            }
+        },
+        "http_req_waiting": {
+            "count": 601,
+            "p(50)": 6.094,
+            "p(95)": 10.718,
+            "p(99)": 17.504,
+            "max": 59.666
+        },
+        "member_list_ms": {
+            "p(95)": 11.251,
+            "p(99)": 15.398800000000001,
+            "max": 59.712,
+            "count": 421,
+            "p(50)": 6.269
+        },
+        "http_req_failed": {
+            "passes": 0,
+            "fails": 601,
+            "thresholds": {
+                "rate==0": false
+            },
+            "value": 0
+        },
+        "http_req_tls_handshaking": {
+            "p(50)": 0,
+            "p(95)": 0,
+            "p(99)": 0,
+            "max": 0,
+            "count": 601
+        },
+        "http_req_sending": {
+            "p(95)": 0.033,
+            "p(99)": 0.069,
+            "max": 0.615,
+            "count": 601,
+            "p(50)": 0.019
+        },
+        "iterations": {
+            "count": 601,
+            "rate": 20.028290877300122
+        },
+        "http_req_duration": {
+            "p(50)": 6.186,
+            "p(95)": 10.814,
+            "p(99)": 17.57,
+            "max": 59.712,
+            "count": 601
+        }
+    },
+    "root_group": {
+        "name": "",
+        "path": "",
+        "id": "d41d8cd98f00b204e9800998ecf8427e",
+        "groups": {},
+        "checks": {
+                "responds with HTTP 200": {
+                    "fails": 0,
+                    "name": "responds with HTTP 200",
+                    "path": "::responds with HTTP 200",
+                    "id": "7c6478de819654b12fc33da4e7c5114a",
+                    "passes": 601
+                },
+                "contains the expected demo result": {
+                    "name": "contains the expected demo result",
+                    "path": "::contains the expected demo result",
+                    "id": "388ed0da9ba92352dd70959a1a3a6150",
+                    "passes": 601,
+                    "fails": 0
+                }
+            }
+    }
+}

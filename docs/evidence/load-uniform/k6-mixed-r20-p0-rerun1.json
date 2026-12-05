@@ -1,0 +1,152 @@
+{
+    "metrics": {
+        "http_req_failed": {
+            "fails": 601,
+            "passes": 0,
+            "thresholds": {
+                "rate==0": false
+            },
+            "value": 0
+        },
+        "dropped_iterations": {
+            "count": 0,
+            "rate": 0,
+            "thresholds": {
+                "count==0": false
+            }
+        },
+        "member_list_ms": {
+            "p(95)": 11.164,
+            "p(99)": 21.221000000000007,
+            "max": 93.87,
+            "count": 421,
+            "p(50)": 6.821
+        },
+        "http_req_duration{expected_response:true}": {
+            "max": 93.87,
+            "count": 601,
+            "p(50)": 6.797,
+            "p(95)": 11.632,
+            "p(99)": 20.789
+        },
+        "http_req_tls_handshaking": {
+            "count": 601,
+            "p(50)": 0,
+            "p(95)": 0,
+            "p(99)": 0,
+            "max": 0
+        },
+        "member_detail_ms": {
+            "count": 180,
+            "p(50)": 6.7125,
+            "p(95)": 11.769949999999978,
+            "p(99)": 18.02832,
+            "max": 27.786
+        },
+        "checks": {
+            "passes": 1202,
+            "fails": 0,
+            "thresholds": {
+                "rate==1": false
+            },
+            "value": 1
+        },
+        "http_reqs": {
+            "count": 601,
+            "rate": 20.02628274672097
+        },
+        "http_req_connecting": {
+            "max": 0.219,
+            "count": 601,
+            "p(50)": 0,
+            "p(95)": 0,
+            "p(99)": 0.153
+        },
+        "http_req_sending": {
+            "max": 0.212,
+            "count": 601,
+            "p(50)": 0.018,
+            "p(95)": 0.038,
+            "p(99)": 0.058
+        },
+        "http_req_waiting": {
+            "count": 601,
+            "p(50)": 6.718,
+            "p(95)": 11.547,
+            "p(99)": 20.305,
+            "max": 93.595
+        },
+        "vus_max": {
+            "value": 10,
+            "min": 10,
+            "max": 10
+        },
+        "data_received": {
+            "count": 850386,
+            "rate": 28336.22376015484
+        },
+        "iterations": {
+            "count": 601,
+            "rate": 20.02628274672097
+        },
+        "http_req_duration": {
+            "p(99)": 20.789,
+            "max": 93.87,
+            "count": 601,
+            "p(50)": 6.797,
+            "p(95)": 11.632
+        },
+        "vus": {
+            "value": 0,
+            "min": 0,
+            "max": 0
+        },
+        "http_req_receiving": {
+            "p(50)": 0.059,
+            "p(95)": 0.104,
+            "p(99)": 0.157,
+            "max": 0.431,
+            "count": 601
+        },
+        "iteration_duration": {
+            "max": 97.059781,
+            "count": 601,
+            "p(50)": 7.072641,
+            "p(95)": 12.02415,
+            "p(99)": 21.272002
+        },
+        "data_sent": {
+            "count": 62266,
+            "rate": 2074.802864404872
+        },
+        "http_req_blocked": {
+            "p(50)": 0.005,
+            "p(95)": 0.009,
+            "p(99)": 0.198,
+            "max": 0.273,
+            "count": 601
+        }
+    },
+    "root_group": {
+        "name": "",
+        "path": "",
+        "id": "d41d8cd98f00b204e9800998ecf8427e",
+        "groups": {},
+        "checks": {
+                "responds with HTTP 200": {
+                    "id": "7c6478de819654b12fc33da4e7c5114a",
+                    "passes": 601,
+                    "fails": 0,
+                    "name": "responds with HTTP 200",
+                    "path": "::responds with HTTP 200"
+                },
+                "contains the expected demo result": {
+                    "fails": 0,
+                    "name": "contains the expected demo result",
+                    "path": "::contains the expected demo result",
+                    "id": "388ed0da9ba92352dd70959a1a3a6150",
+                    "passes": 601
+                }
+            }
+    }
+}

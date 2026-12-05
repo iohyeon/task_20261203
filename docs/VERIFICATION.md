@@ -1,19 +1,173 @@
 # 검증 방법과 결과
 
-> 구현 뒤 실제로 확인한 명령과 결과만 남깁니다. 지금은 실행 증거가 없는 초안입니다.
+이 문서는 실제로 실행한 명령과 그 결과만 적습니다. 실행하지 않은 항목은 그렇게 표시합니다. 기준 코드는 아래 커밋이며, 그 뒤의 문서 커밋은 실행 결과를 바꾸지 않습니다.
 
-| 검증 | 재현 방법 | 성공 기준 |
+## 환경
+
+| 항목 | 값 |
+|---|---|
+| 호스트 | macOS 15.8.3, Intel Core i7-8850H 6코어 12스레드, 16GB. Docker Desktop (Engine 28.3.2, Compose v2.38.2) VM에 12 CPU, 8GB |
+| 호스트 Gradle 실행 JVM | Microsoft OpenJDK 21.0.8 (Gradle 자체 실행용). 컴파일과 테스트는 Gradle 도구 체인이 내려받은 Temurin 25.0.5.1+2 |
+| 컨테이너 | 빌드 `eclipse-temurin:25-jdk-noble` (`sha256:e1a6ad3d…3892f`), 실행 `eclipse-temurin:25-jre-noble` (`sha256:22979b66…8fdd`), DB `postgres:17.12-bookworm` (`sha256:1eff563f…50d7`), 모두 linux/amd64 |
+| 고정 버전 | Gradle Wrapper 9.3.0 (SHA-256 `0d585f69…e0e0`), Kotlin 2.3.21, Spring Boot 4.1.3 (Spring Framework 7.0.11, Jackson 3.1.8, Flyway 12.4.0, HikariCP 7.0.2, PostgreSQL JDBC 42.7.14, Testcontainers 2.0.5) |
+| 부하 도구 | k6 v1.6.1 (darwin/amd64, 호스트에서 실행) |
+
+`./gradlew --version`은 Gradle 9.3.0을, 빌드된 클래스 파일의 major version은 69(Java 25)를, bootJar 매니페스트는 `Build-Jdk-Spec: 25`, `Spring-Boot-Version: 4.1.3`을 보여 줍니다.
+
+## 빌드와 테스트
+
+| 검증 | 명령 | 결과 |
 |---|---|---|
-| 전체 빌드 | 새 복제본에서 `java -version`, `./gradlew --version`, `./gradlew clean build --no-daemon` | JDK 25 사용, 테스트 통과, 실행 JAR 두 개 생성 |
-| 최초 실행 | `docker compose up --build --wait` | 두 PostgreSQL과 두 앱이 준비되고 각 Flyway와 데모 데이터가 적용됨 |
-| 자동 테스트 | `./gradlew test --no-daemon` | 정상, 유효성 검사, 누락, 네트워크 오류의 계약이 통과 |
-| 두 JVM의 HTTP | [README](../README.md)대로 시작한 뒤 `python3 scripts/smoke.py` | 네 경로, 정렬, 페이지, 예제 멤버, 400 및 404 확인 |
-| 그룹 중단 및 복구 | 그룹 JVM만 중지한 뒤 `python3 scripts/smoke.py --group-down`. 다시 그룹을 실행하고 정상 확인 | 조합 필요 시 503, 존재하지 않는 멤버 404와 빈 목록 200 유지, 재실행 뒤 회복 |
-| 명세와 동작 | 각 서비스의 예제 및 OpenAPI를 실제 응답과 비교 | 실제 필드, HTTP 상태와 문서가 일치 |
-| 그룹 DB 중단과 볼륨 보존 | 그룹 DB만 중지해 오류 응답을 확인하고, 같은 볼륨으로 다시 시작 | 멤버는 빈 페이지와 없는 멤버를 계속 처리하고, 그룹 DB의 기존 소속과 정상 결과가 복구 |
-| ERD와 DDL | 두 서비스의 PostgreSQL 마이그레이션과 [ERD](ERD.md)를 비교 | 테이블 소유권, PK, FK, CHECK, 인덱스가 일치 |
-| SQL과 인덱스 | PostgreSQL 17.12로 페이징과 집계 테스트, 주요 SQL에 `EXPLAIN (ANALYZE, BUFFERS)` 실행 | 바인딩 값, 데이터 건수, 실제 계획과 인덱스 사용 여부를 기록 |
-| 핵심 로직 | DB 통합 테스트와 공개 API 계약 테스트에 연결 | 페이지 선조회와 그룹 호출 한 번, 동명이인 정렬, 그룹 전체 인원과 요청 소속의 차이, 누락의 502를 검증 |
-| 부하 검증 | [부하 검증 문서](LOAD_TEST.md)의 스크립트와 데이터로 실행 | 처리량, 지연, 오류, 미발행 요청, 장비와 데이터 규모를 남기고 개선의 필요성을 근거로 설명 |
+| 깨끗한 복제본 빌드 | `git clone` 뒤 `./gradlew clean build --no-daemon` | 아래 "최종 재현" 절 |
+| 두 산출물 | `member-service/build/libs/member-service.jar`, `group-service/build/libs/group-service.jar` | 각 약 31MB. 멤버 JAR에 `groupservice/` 클래스 0개, 그룹 JAR에 `memberservice/` 클래스 0개 |
+| 그룹 테스트 | `./gradlew :group-service:test` | 17개. 컨트롤러 없는 상태에서 9개 실패(`docs/evidence/group-api-red.xml`), 구현 뒤 17개 통과(`group-api-green.xml`) |
+| 멤버 테스트 | `./gradlew :member-service:test` | 31개. 유스케이스와 어댑터가 TODO인 상태에서 30개 전부 실패(`member-api-red.xml`), 구현 뒤 전부 통과(`member-api-green.xml`, `group-http-client-green.xml`) |
+| 전체 | `./gradlew test` | 48개 통과 (워밍업 추가 뒤 재실행) |
 
-실행한 뒤 기준 버전, 환경, 테스트 개수 및 실패 수, 스모크 테스트의 실행 결과, 실행하지 못한 항목을 기록합니다.
+통합 테스트는 클래스마다 `postgres:17.12-bookworm` Testcontainers를 `--encoding=UTF8 --locale=C`로 띄우고 실제 Flyway 마이그레이션을 적용합니다.
+
+### 테스트가 실제로 잡는 제약
+
+| 바꾸면 실패하는 테스트 | 바꾼 내용 |
+|---|---|
+| `MemberQueriesTest`: 그룹 호출 1회와 전달 ID, 빈 페이지 무호출 | 페이지를 그룹 호출 뒤로 옮기거나 멤버별로 호출하면 `summaryCalls`가 달라져 실패 |
+| `GroupApiTest`: `g001`에 3명이 있을 때 `m001`만 요청하면 `totalMemberCount` 3 | 요청 인원만 세면 1이 되어 실패 |
+| `MemberQueriesTest`, `MemberApiTest`: 소속 누락 | 미소속을 `null`이나 일부 성공으로 처리하면 502 기대가 실패 |
+| `MemberPagingTest`: `m02, m04, m10`의 동명이인 순서와 `size=1` 경계 | ID 비교를 빼거나 JVM에서 다시 자르면 실패 |
+| `GroupHttpClientTest`: 헤더 지연과 본문 지연 504, 끊긴 본문 503 | 분류 기준을 바꾸면 각각 실패. 본문 지연은 처음 503으로 잘못 분류돼 실제로 실패했던 케이스입니다 |
+| `MemberApiTest`: 그룹 호출 중 HikariCP 활성 연결 0 | 조회를 트랜잭션으로 묶으면 실패 |
+| `GroupSchemaTest`: SQLSTATE 23505, 23503, 23514 | 제약을 빼면 실패 |
+
+## Compose 기동
+
+깨끗한 복제본에서 `docker compose up --build --wait`를 실행했습니다 (`docs/evidence/compose-up-first.txt`).
+
+| 항목 | 결과 |
+|---|---|
+| 최초 빌드와 기동 | 4분 6초 (이미지 내려받기와 컨테이너 안 Gradle 의존성 다운로드 포함). 워밍업 커밋 뒤 재빌드 4분 42초 |
+| 준비 상태 | `member-db`, `group-db`, `group-service`, `member-service` 네 컨테이너 healthy |
+| Flyway 기록 | 두 DB 각각 `1 schema`와 반복 가능 `demo`가 success |
+| 호스트 포트 | `member-service`만 `127.0.0.1:8080->8080`. `group-service`는 `8080/tcp`만 노출(게시 없음), 두 DB는 포트 없음 |
+| 네트워크 | `api`(internal=false), `member-storage`, `group-storage`(internal=true). 멤버 컨테이너에서 `group-db`는 DNS 조회가 되지 않고 `member-db`만 풀립니다 |
+| 볼륨 | `member-group-query_member-data`, `member-group-query_group-data` |
+
+### 첫 요청 지연과 워밍업
+
+최초 기동 직후 첫 `scripts/smoke.py`에서 `/api/members?page=0&size=2&sort=asc`가 504 `GROUP_TIMEOUT`으로 실패했습니다 (`docs/evidence/compose-first-smoke-504.txt`). 두 JVM을 재시작해 재측정한 첫 요청 지연은 아래와 같습니다. 이후 요청은 8ms에서 40ms입니다.
+
+| 조건 | 첫 그룹 요약(내부 직접 호출) | 첫 멤버 목록 | 첫 멤버 상세 |
+|---|---|---|---|
+| 워밍업 없음, 재시작 1회차 | 410ms | 441ms | 81ms |
+| 워밍업 없음, 재시작 2회차 (그룹 선호출 없음) | 측정 안 함 | 614ms | 측정 안 함 |
+| 워밍업 없음, 재시작 3, 4회차 | 측정 안 함 | 516ms, 561ms | 130ms, 93ms |
+| 워밍업 있음, 빌드 직후 | 측정 안 함 | 206ms | 220ms |
+| 워밍업 있음, 재시작 1~3회차 | 측정 안 함 | 97ms, 130ms, 88ms | 110ms, 88ms, 175ms |
+
+각 서비스가 기동 직후 존재하지 않는 ID로 자기 엔드포인트를 루프백 호출하는 `StartupWarmUp`을 추가했고 응답 제한 기본값은 바꾸지 않았습니다. 이 수치는 이 호스트의 Docker Desktop VM에서 측정한 값이며 다른 장비의 보장이 아닙니다. 워밍업 뒤 `scripts/smoke.py`는 첫 실행부터 통과합니다.
+
+## 네 API 실제 응답
+
+`scripts/smoke.py`가 아래를 확인하고 "All four API contracts verified"로 끝났습니다.
+
+| 요청 | 결과 |
+|---|---|
+| `GET /api/members?page=0&size=2&sort=asc` | 200, `m001 Alex Design Editor`, `m002 Alex Design Viewer` |
+| `GET /api/members?page=0&size=2&sort=desc` | 200, `m005`, `m004` |
+| `GET /api/members?page=10&size=2` | 200, `{"members":[]}`, 그룹 호출 없음 |
+| `GET /api/member?id=m001` | 200, `멤버 등록 시각`, `그룹 가입 시각` |
+| `GET /api/member?id=unknown` | 404 `MEMBER_NOT_FOUND` |
+| `GET /api/members?sort=email`, `?page=0&size=2&page=1` | 400 `INVALID_REQUEST` |
+| 내부 `GET /api/groups/summary?memberIds=m001&memberIds=m003` | 200, `g001 totalMemberCount 3 members [m001]`, `g002 totalMemberCount 1 members [m003]` |
+| 내부 `GET /api/group?memberId=m001` | 200, `Design Premium Editor와 그룹 가입 시각` |
+| 내부 `GET /api/group?memberId=unknown` | 404 `GROUP_MEMBERSHIP_NOT_FOUND` |
+| `/openapi.json` | 멤버 200(경로 `/api/members`, `/api/member`), 그룹 200(경로 `/api/groups/summary`, `/api/group`) |
+
+내부 API는 `docker compose exec -T member-service curl http://group-service:8080/...`로 멤버 컨테이너 안에서 호출했습니다.
+
+## 장애 재현
+
+### A. 그룹 서비스만 중지
+
+`docker compose stop group-service` 뒤 `python3 scripts/smoke.py --group-down`이 통과했습니다.
+
+| 요청 | 결과 |
+|---|---|
+| `GET /api/member?id=m001` | 503 `GROUP_UNAVAILABLE`, 27ms. 멤버 로그: `group service unreachable: UnresolvedAddressException` (컨테이너가 사라져 DNS 이름이 풀리지 않음) |
+| `GET /api/members?page=0&size=2` | 503 `GROUP_UNAVAILABLE`, 63ms |
+| `GET /api/members?page=10&size=2` | 200 빈 목록 |
+| `GET /api/member?id=unknown` | 404 `MEMBER_NOT_FOUND` |
+| `GET /api/members?sort=email` | 400 |
+| 멤버 `/actuator/health/readiness` | 200 `UP` (그룹과 연쇄되지 않음) |
+
+`docker compose up --wait group-service`로 20초 뒤 healthy가 되었고 `scripts/smoke.py`가 다시 통과했습니다.
+
+### B. 그룹 DB만 중지
+
+`docker compose stop group-db` 뒤:
+
+| 요청 | 결과 |
+|---|---|
+| `GET /api/member?id=m001` | 503 `GROUP_UNAVAILABLE`, 370ms (그룹의 HikariCP 연결 대기 300ms 포함) |
+| `GET /api/members?page=0&size=2` | 503 `GROUP_UNAVAILABLE`, 329ms |
+| 빈 페이지, 없는 멤버 | 200, 404 유지 |
+| 내부 `GET /api/group?memberId=m001`, `/api/groups/summary` | 503 `DATA_STORE_UNAVAILABLE` |
+| 그룹 readiness | 503 `DOWN`. 멤버 readiness는 200 `UP`, 멤버 DB 5행 조회 정상 |
+
+`docker compose start group-db` 뒤 4초 만에 내부 그룹 상세가 200으로 돌아왔고 `scripts/smoke.py`가 통과했습니다. 멤버 쪽은 그룹의 503 응답 본문에서 `DATA_STORE_UNAVAILABLE` 코드를 읽어 503으로 분류했습니다.
+
+### C. 중지 후 같은 볼륨으로 재기동
+
+그룹 DB에 표식 행(`member_groups g900`)을 넣고 `docker compose down`(볼륨 유지) 뒤 `docker compose up --wait`를 실행했습니다.
+
+| 항목 | 전 | 후 |
+|---|---|---|
+| `members` 행 수 | 5 | 5 |
+| `group_memberships` 행 수 | 5 | 5 |
+| 표식 행 `g900` | 1 | 1 (보존, 확인 뒤 삭제) |
+| `flyway_schema_history` 행 수 (그룹 DB) | 2 | 2 (반복 가능 시드가 다시 실행돼도 `ON CONFLICT DO NOTHING`으로 중복 없음) |
+| 재기동 시간 | | 29초 (이미지 재빌드 없음), 네 컨테이너 healthy, `scripts/smoke.py` 통과 |
+
+세 시나리오의 원본 출력은 `docs/evidence/compose-faults.txt`입니다.
+
+## ERD, DDL, SQL, 실행 계획
+
+`GroupSchemaTest`와 `MemberPagingTest`가 PostgreSQL 카탈로그에서 테이블 목록, 기본 키 열, 외래 키와 CHECK 이름, 인덱스 정의(`idx_members_name_id (name, id)`, `idx_group_memberships_group_id (group_id)`), `datcollate = C`를 확인합니다. 조회 코드는 `sql/read/*.sql`을 그대로 읽어 실행하므로 아래 계획은 서비스가 실행하는 문장과 같습니다.
+
+`scripts/explain_plans.sh <compose project> <memberIds>`가 실행 중인 두 DB에 `EXPLAIN (ANALYZE, BUFFERS)`를 실행합니다. 데모 5명(`docs/evidence/explain-demo.txt`)과 전용 부하 프로젝트의 10,005명, 103개 그룹(`docs/evidence/load-uniform/explain-*.txt`)에서 관찰한 결과입니다. DB 측 실행 시간이며 HTTP 지연이 아닙니다.
+
+| 쿼리와 바인딩 | 데이터 | 계획 | 실행 시간 |
+|---|---|---|---|
+| 목록 asc `LIMIT 20 OFFSET 0` | 10,005행 | `Index Only Scan using idx_members_name_id`, 20행 | 0.06 ~ 0.8ms (첫 실행 포함) |
+| 목록 desc `LIMIT 20 OFFSET 0` | 10,005행 | `Index Only Scan Backward using idx_members_name_id`, 20행. 내림차순 전용 인덱스는 필요하지 않음 | 0.06ms |
+| 목록 asc `OFFSET 5000` | 10,005행 | 같은 인덱스에서 5,020행을 읽고 20행 반환 | 1.0ms |
+| 목록 asc/desc `OFFSET 9980` (마지막 페이지) | 10,005행 | 같은 인덱스에서 10,000행을 읽고 20행 반환 | 2.0ms |
+| 상세 `WHERE id = 'bench-m000001'` | 10,005행 | `Index Scan using members_pkey` | 0.04ms |
+| 그룹 요약 ID 1개 | 10,005 소속 | 요청 소속은 `group_memberships_pkey`, 전체 인원은 `idx_group_memberships_group_id` Index Only Scan으로 100행 집계 | 0.2ms |
+| 그룹 요약 첫 페이지 ID 20개 (19개 그룹) | 10,005 소속 | PK로 20행, 집계는 `group_id` 인덱스로 1,803행 | 1.2ms |
+| 그룹 요약 ID 50개 (50개 그룹) | 10,005 소속 | PK로 50행, 집계는 `group_id` 인덱스로 5,000행 | 2.3ms |
+| 그룹 상세 `WHERE member_id = ...` | 10,005 소속 | `group_memberships_pkey`와 103행 `member_groups` Seq Scan의 Hash Join | 0.1ms |
+| 데모 5명 전부 | 5행 | 목록은 Index Only Scan, 그룹 집계는 5행 Seq Scan (작은 표에서 합리적) | 0.04 ~ 0.2ms |
+
+깊은 오프셋은 인덱스가 있어도 건너뛰는 행 수에 비례해 비용이 늘어납니다. 10,000행에서 2ms이므로 이 규모에서는 개선하지 않고, 커서 방식은 더 큰 데이터에서 공개 API 지연으로 병목이 보일 때 도입합니다. 그룹 집계는 요청에 포함된 그룹의 전체 인원만큼 인덱스를 읽습니다. 그룹이 크거나 요청이 큰 그룹에 몰릴 때의 비용은 부하 검증에서 비교했습니다.
+
+## 로그와 응답의 진단 정보
+
+| 상황 | 멤버 서비스 로그 | 그룹 서비스 로그 | 응답 |
+|---|---|---|---|
+| 그룹 서비스 중지 | `WARN group service unreachable: UnresolvedAddressException` 한 줄 | 없음 | 503 `GROUP_UNAVAILABLE`, 일반 문구만 |
+| 그룹 DB 중지 | `WARN group service reported its store unavailable` | HikariCP `Failed to validate connection` WARN, `ProblemHandler: group store unavailable: CannotGetJdbcConnectionException` 한 줄, Compose 건강 검사가 부른 `DataSourceHealthIndicator: DataSource health check failed` WARN과 스택 트레이스 (`docs/evidence/group-db-stop-logs.txt`) | 503, 일반 문구만 |
+| 계약 밖 응답 | `WARN group response violates the contract: <사유>` | 해당 없음 | 502, 하위 본문 미포함 (`MemberApiTest`가 확인) |
+| 잘못된 입력 | 없음 | 없음 | 400, 입력값 미포함 (`GroupApiTest`, `MemberApiTest`가 65자 ID가 응답에 없음을 확인) |
+
+스택 트레이스는 Spring Boot 상태 지표가 DB 연결 실패를 보고할 때만 나오며 SQL 바인딩 값이나 개인정보는 없습니다. 멤버 이름과 이메일은 어느 로그에도 기록하지 않습니다.
+
+## 부하 검증 요약
+
+전용 프로젝트에 10,005명, 103개 그룹을 균등 분포와 한 그룹 10% 편중 분포로 넣고 k6로 20rps와 50rps, 첫 페이지와 마지막 페이지, 혼합과 목록 단독을 비교했습니다. 균등 조건의 첫 혼합 실행에서 4.5초 정지와 12건의 504가 한 번 관찰됐고 재실행 2회에서는 재현되지 않았습니다. 그 외 모든 실행은 오류 0, 미발행 0, p95 10~26ms였습니다. 깊은 페이지와 그룹 편중은 이 규모에서 공개 API 지연을 바꾸지 않았고 개선을 보류했습니다. 표와 판단 근거는 `docs/LOAD_TEST.md`에 있습니다.
+
+## 실행하지 않은 것
+
+- 100,000명 규모의 부하와 실행 계획 비교
+- 다른 AI 또는 다른 사람의 독립 코드 검토, CI 실행 (이 저장소에는 CI 설정이 없습니다)
+- 호스트 OS가 다른 환경에서의 Compose 기동 (macOS Intel, linux/amd64 이미지만 확인)
+- 편중 조건의 실행 계획 반복 측정
