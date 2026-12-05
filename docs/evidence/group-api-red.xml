@@ -1,0 +1,26 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuite name="groupservice.GroupApiTest" tests="9" skipped="0" failures="7" errors="0" timestamp="2026-12-05T16:16:55.934Z" time="17.86">
+  <testcase name="problem responses never echo input or internals()" classname="groupservice.GroupApiTest" time="0.899">
+    <failure message="org.opentest4j.AssertionFailedError: expected: &lt;400&gt; but was: &lt;404&gt;" type="org.opentest4j.AssertionFailedError" />
+  </testcase>
+  <testcase name="summary orders groups by id and members by id regardless of request order()" classname="groupservice.GroupApiTest" time="0.011">
+    <failure message="java.lang.IllegalStateException: expected 200 but got 404 {&quot;timestamp&quot;:&quot;2026-12-05T16:17:13.617Z&quot;,&quot;status&quot;:404,&quot;error&quot;:&quot;Not Found&quot;,&quot;path&quot;:&quot;/api/groups/summary&quot;}" type="java.lang.IllegalStateException" />
+  </testcase>
+  <testcase name="detail without a membership is a group 404()" classname="groupservice.GroupApiTest" time="0.01">
+    <failure message="java.lang.IllegalStateException: not a problem response: application/json" type="java.lang.IllegalStateException" />
+  </testcase>
+  <testcase name="summary counts the whole group but lists only requested members()" classname="groupservice.GroupApiTest" time="0.014">
+    <failure message="java.lang.IllegalStateException: expected 200 but got 404 {&quot;timestamp&quot;:&quot;2026-12-05T16:17:13.648Z&quot;,&quot;status&quot;:404,&quot;error&quot;:&quot;Not Found&quot;,&quot;path&quot;:&quot;/api/groups/summary&quot;}" type="java.lang.IllegalStateException" />
+  </testcase>
+  <testcase name="openapi document is served by this service only()" classname="groupservice.GroupApiTest" time="0.033" />
+  <testcase name="duplicate ids are looked up once and unmatched ids are dropped()" classname="groupservice.GroupApiTest" time="0.011">
+    <failure message="java.lang.IllegalStateException: expected 200 but got 404 {&quot;timestamp&quot;:&quot;2026-12-05T16:17:13.696Z&quot;,&quot;status&quot;:404,&quot;error&quot;:&quot;Not Found&quot;,&quot;path&quot;:&quot;/api/groups/summary&quot;}" type="java.lang.IllegalStateException" />
+  </testcase>
+  <testcase name="summary rejects empty, oversized, malformed and unknown input()" classname="groupservice.GroupApiTest" time="0.014">
+    <failure message="java.lang.IllegalStateException: expected 400 INVALID_REQUEST but got 404 {&quot;timestamp&quot;:&quot;2026-12-05T16:17:13.709Z&quot;,&quot;status&quot;:404,&quot;error&quot;:&quot;Not Found&quot;,&quot;path&quot;:&quot;/api/groups/summary&quot;}" type="java.lang.IllegalStateException" />
+  </testcase>
+  <testcase name="detail returns the membership of one member()" classname="groupservice.GroupApiTest" time="0.013">
+    <failure message="java.lang.IllegalStateException: expected 200 but got 404 {&quot;timestamp&quot;:&quot;2026-12-05T16:17:13.726Z&quot;,&quot;status&quot;:404,&quot;error&quot;:&quot;Not Found&quot;,&quot;path&quot;:&quot;/api/group&quot;}" type="java.lang.IllegalStateException" />
+  </testcase>
+  <testcase name="readiness does not depend on anything but the own store()" classname="groupservice.GroupApiTest" time="0.061" />
+  </testsuite>
