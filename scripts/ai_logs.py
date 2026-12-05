@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Keep native JSONL private and prepare a mask-only copy for review."""
+"""Keep native JSONL private and prepare a review copy with the confirmed sensitive strings removed."""
 
 import argparse
 import json
@@ -12,6 +12,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PRIVATE = ROOT / ".ai-logs-private"
+# 확정한 민감 문자열은 표식 없이 제거한다. 지원자의 결정이며 그 외 바이트는 바꾸지 않는다.
+REPLACEMENT = b""
 SESSION_ID = re.compile(r"[A-Za-z0-9_-]{1,96}\Z")
 PATTERNS = {
     "email": re.compile(rb"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"),
@@ -108,10 +110,24 @@ def mask_bytes(data, literals):
     values = needles(literals)
     if values:
         pattern = re.compile(b"|".join(re.escape(candidate) for candidate in values))
-        data = pattern.sub(b"***", data)
+        data = pattern.sub(REPLACEMENT, data)
     after = records(data)
     if [envelope(item) for item in before] != [envelope(item) for item in after]:
         raise ValueError("masks would change the native event envelope")
+    return data
+
+
+def sidecar_files(session):
+    """세션 JSONL이 가리키는 큰 도구 결과 파일(tool-results)의 원본 사본 목록."""
+    folder = PRIVATE / "raw" / (session + "-sidecar")
+    return sorted(path for path in folder.rglob("*") if path.is_file()) if folder.is_dir() else []
+
+
+def mask_plain(data, literals):
+    values = needles(literals)
+    if values:
+        pattern = re.compile(b"|".join(re.escape(candidate) for candidate in values))
+        data = pattern.sub(REPLACEMENT, data)
     return data
 
 
@@ -120,13 +136,24 @@ def mask(session, literals):
     data = mask_bytes((PRIVATE / "raw" / name).read_bytes(), literals)
     destination = PRIVATE / "drafts" / name
     write_private(destination, data)
+    for source in sidecar_files(session):
+        relative = source.relative_to(PRIVATE / "raw" / (session + "-sidecar"))
+        target = PRIVATE / "drafts" / (session + "-sidecar") / relative
+        target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        write_private(target, mask_plain(source.read_bytes(), literals))
     return destination
 
 
 def verify(session, literals, candidate):
     raw = PRIVATE / "raw" / name_for(session)
     if candidate.read_bytes() != mask_bytes(raw.read_bytes(), literals):
-        raise ValueError("candidate differs from the original with only the supplied masks")
+        raise ValueError("candidate differs from the original with only the supplied removals")
+    sidecar_root = PRIVATE / "raw" / (session + "-sidecar")
+    for source in sidecar_files(session):
+        relative = source.relative_to(sidecar_root)
+        copy = candidate.parent / (candidate.stem + "-sidecar") / relative
+        if not copy.exists() or copy.read_bytes() != mask_plain(source.read_bytes(), literals):
+            raise ValueError(f"sidecar copy differs or is missing: {relative}")
 
 
 def audit(paths, literals):
@@ -170,7 +197,7 @@ def main():
         print(mask(args.session, args.literals).relative_to(ROOT))
     elif args.command == "verify":
         verify(args.session, args.literals, args.candidate)
-        print("Verified original with only the supplied masks")
+        print("Verified original with only the supplied removals")
     else:
         return audit(args.paths, args.literals)
     return 0
