@@ -44,7 +44,7 @@ class RestClientGroupClient private constructor(
     private val log = LoggerFactory.getLogger(RestClientGroupClient::class.java)
 
     override fun summaries(memberIds: List<String>): List<GroupSummary> {
-        val response = exchange { it.path("/api/groups/summary").queryParam("memberIds", *memberIds.toTypedArray()).build() }
+        val response = exchange("/api/groups/summary") { it.queryParam("memberIds", *memberIds.toTypedArray()).build() }
         return when (response.status) {
             200 -> parseSummaries(response.json(), memberIds.toSet())
             503 -> storeOutage(response)
@@ -53,7 +53,7 @@ class RestClientGroupClient private constructor(
     }
 
     override fun membership(memberId: String): GroupMembership {
-        val response = exchange { it.path("/api/group").queryParam("memberId", memberId).build() }
+        val response = exchange("/api/group") { it.queryParam("memberId", memberId).build() }
         return when (response.status) {
             200 -> parseMembership(response.json(), memberId)
             404 -> if (response.problemCode() == "GROUP_MEMBERSHIP_NOT_FOUND") throw GroupMembershipMissing() else unexpected(response)
@@ -79,12 +79,12 @@ class RestClientGroupClient private constructor(
         }
     }
 
-    private fun exchange(uri: (org.springframework.web.util.UriBuilder) -> java.net.URI): RawResponse {
+    private fun exchange(path: String, uri: (org.springframework.web.util.UriBuilder) -> java.net.URI): RawResponse {
         val started = System.nanoTime()
         var headersReceived = false
         try {
             return restClient.get()
-                .uri { builder -> uri(builder) }
+                .uri(path) { builder -> uri(builder) }
                 .header(HttpHeaders.ACCEPT, "application/json, application/problem+json")
                 .exchange { _, response ->
                     headersReceived = true
@@ -185,13 +185,18 @@ class RestClientGroupClient private constructor(
     companion object {
         private val apiTime: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
 
-        fun create(baseUrl: String, connectTimeout: Duration, readTimeout: Duration): RestClientGroupClient {
+        fun create(
+            builder: RestClient.Builder,
+            baseUrl: String,
+            connectTimeout: Duration,
+            readTimeout: Duration,
+        ): RestClientGroupClient {
             val httpClient = HttpClient.newBuilder()
                 .connectTimeout(connectTimeout)
                 .followRedirects(HttpClient.Redirect.NEVER)
                 .build()
             val factory = JdkClientHttpRequestFactory(httpClient).apply { setReadTimeout(readTimeout) }
-            val restClient = RestClient.builder().baseUrl(baseUrl).requestFactory(factory).build()
+            val restClient = builder.baseUrl(baseUrl).requestFactory(factory).build()
             return RestClientGroupClient(restClient, readTimeout, JsonMapper.builder().build())
         }
     }
