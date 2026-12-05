@@ -29,7 +29,7 @@ JDBC 조회와 HTTP 호출은 트랜잭션 없이 순서대로 실행되므로 �
 | 멤버는 있는데 소속이 없으면 502 `GROUP_DATA_INCONSISTENT` | 공개 계약에서 그룹과 권한은 값이어야 합니다. `null`이나 일부 성공은 데이터 문제를 숨깁니다. 목록도 일부만 반환하지 않습니다. | 미소속을 정상 상태로 모델링해야 하는 제품이면 계약을 바꿔야 합니다. 이 과제에서는 소속이 멤버당 하나 있다는 모델을 따릅니다. |
 | PostgreSQL 17.12 두 인스턴스, 실행과 테스트에 같은 이미지 | 서버 단위로 중단을 분리해 저장소 소유권과 단독 장애를 재현합니다. 제약과 실행 계획을 같은 엔진에서 검증합니다. | 한 인스턴스의 두 DB는 가볍지만 장애 영역을 공유합니다. H2 폴백은 제약과 계획이 달라 두지 않았습니다. |
 | Spring MVC, `NamedParameterJdbcTemplate`, 동기 `RestClient` | 읽기 전용 두 API에 ORM과 반응형 스택은 필요하지 않습니다. SQL을 파일로 두어 실행 계획과 1대1로 대조합니다. | 쓰기 모델이 생기면 매핑 도구를 재검토합니다. 지속적인 그룹 지연이 멤버 스레드를 고갈시키는 것이 측정되면 동시 호출 제한이나 회로 차단기를 검토합니다. |
-| 연결 250ms, 응답 800ms, 재시도와 리다이렉트 없음 | 로컬에서 검증 가능한 기본값이며 장애를 빠르게 503, 504로 드러냅니다. 재시도는 그룹 장애 중 부하를 키웁니다. | 운영 지연 분포가 다르면 설정으로 조정합니다. 본문 단계 시간 초과는 Spring이 스트림을 닫아 `IOException`으로만 보이므로 경과 시간으로 504를 판정합니다. |
+| 연결 250ms, 응답 800ms, 재시도와 리다이렉트 없음 | 로컬에서 장애를 빠르게 503, 504로 드러내기 위한 기본값입니다. 재시도는 그룹 장애 중 부하를 키웁니다. | 운영 지연을 보고 조정할 값입니다. 본문 대기에서 예외 원인이 드러나지 않으면 요청 시작부터의 경과 시간을 사용합니다. 늦은 본문과 일찍 끊긴 본문은 테스트로 구별했지만, 제한 시간 부근의 연결 단절까지 정확히 분류한다는 보장은 없습니다. |
 | 시각은 UTC `yyyy-MM-dd HH:mm` | 예시 형태를 보존하고 README와 명세에 UTC를 적습니다. 저장은 `timestamptz`입니다. | 새 계약이면 오프셋을 포함한 ISO 8601이 더 명확합니다. |
 | 서비스별 정적 `/openapi.json` | 공개와 내부 명세를 분리하고 각 서비스만 자기 명세를 노출합니다. 통합 테스트가 경로 집합을 확인합니다. | 생성 라이브러리와 Swagger UI는 두지 않았습니다. 필드가 바뀌면 문서를 손으로 맞춰야 합니다. |
 | `docker compose up --build --wait` 한 명령 | 호스트 JDK와 DB 없이 검토할 수 있습니다. readiness는 `readinessState,db`만 보고 그룹 HTTP를 묶지 않습니다. | 최초 빌드에 이미지와 의존성 다운로드가 필요합니다. Compose 기동은 운영 HA를 뜻하지 않습니다. |
@@ -57,7 +57,7 @@ JDBC 조회와 HTTP 호출은 트랜잭션 없이 순서대로 실행되므로 �
 | 네 API와 정렬, 페이지, 두 가입 시각, 전체 인원과 요청 소속 | `GroupApiTest`, `MemberApiTest`, `MemberPagingTest`, `scripts/smoke.py` |
 | 데이터 경계와 제약 | `GroupSchemaTest`가 PK, FK, CHECK, 인덱스와 SQLSTATE를 확인 |
 | 장애 구분과 복구 | `GroupHttpClientTest`, `GroupDataStoreFailureTest`, Compose에서 그룹 앱과 그룹 DB를 각각 중지한 기록 |
-| 성능 근거 | 실제 바인딩의 `EXPLAIN (ANALYZE, BUFFERS)`와 k6 부하 결과 (`docs/VERIFICATION.md`, `docs/LOAD_TEST.md`) |
+| 성능 근거 | 서비스 SQL에 대응하는 문장을 특정 입력으로 실행한 `EXPLAIN (ANALYZE, BUFFERS)`와 k6 부하 결과 (`docs/VERIFICATION.md`, `docs/LOAD_TEST.md`) |
 | 관측과 명세 | 오류 경계 로그, 서비스별 `/openapi.json`, readiness 그룹 |
 
 ## 하지 않은 것과 이유

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Keep native JSONL private and prepare a review copy with the confirmed sensitive strings removed."""
+"""Keep native JSONL private and prepare a review copy with the confirmed sensitive strings masked."""
 
 import argparse
 import json
@@ -12,8 +12,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PRIVATE = ROOT / ".ai-logs-private"
-# 확정한 민감 문자열은 표식 없이 제거한다. 지원자의 결정이며 그 외 바이트는 바꾸지 않는다.
-REPLACEMENT = b""
+# 확인한 민감정보만 가리고 원본의 다른 바이트는 유지한다.
+REPLACEMENT = b"***"
 SESSION_ID = re.compile(r"[A-Za-z0-9_-]{1,96}\Z")
 PATTERNS = {
     "email": re.compile(rb"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"),
@@ -147,7 +147,7 @@ def mask(session, literals):
 def verify(session, literals, candidate):
     raw = PRIVATE / "raw" / name_for(session)
     if candidate.read_bytes() != mask_bytes(raw.read_bytes(), literals):
-        raise ValueError("candidate differs from the original with only the supplied removals")
+        raise ValueError("candidate differs from the original with only the supplied masks")
     sidecar_root = PRIVATE / "raw" / (session + "-sidecar")
     for source in sidecar_files(session):
         relative = source.relative_to(sidecar_root)
@@ -197,7 +197,7 @@ def main():
         print(mask(args.session, args.literals).relative_to(ROOT))
     elif args.command == "verify":
         verify(args.session, args.literals, args.candidate)
-        print("Verified original with only the supplied removals")
+        print("Verified original with only the supplied masks")
     else:
         return audit(args.paths, args.literals)
     return 0

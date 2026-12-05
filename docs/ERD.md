@@ -1,6 +1,6 @@
 # 데이터 관계와 저장소 경계
 
-두 다이어그램은 서로 다른 PostgreSQL 인스턴스의 데이터베이스입니다. 실선은 그룹 DB 내부의 외래 키입니다. 멤버 DB와 그룹 DB의 멤버 ID는 같은 값을 쓰지만 SQL 외래 키나 조인으로 연결하지 않습니다. 실제 DDL은 서비스별 `src/main/resources/db/migration/V1__*.sql`이고, 아래 이름과 열 순서는 통합 테스트(`GroupSchemaTest`, `MemberPagingTest`)가 실제 PostgreSQL 카탈로그와 대조합니다.
+두 다이어그램은 서로 다른 PostgreSQL 인스턴스의 데이터베이스입니다. 실선은 그룹 DB 내부의 외래 키입니다. 멤버 DB와 그룹 DB의 멤버 ID는 같은 값을 쓰지만 SQL 외래 키나 조인으로 연결하지 않습니다. 다이어그램의 열과 타입은 서비스별 `src/main/resources/db/migration/V1__*.sql`을 따릅니다. 통합 테스트(`GroupSchemaTest`, `MemberPagingTest`)는 실제 PostgreSQL에서 테이블 집합, 키·인덱스 정의와 제약 동작을 확인합니다.
 
 ## 멤버 DB (`member_query`)
 

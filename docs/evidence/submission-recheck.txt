@@ -1,0 +1,5 @@
+$ ./gradlew clean build --offline --no-daemon
+BUILD SUCCESSFUL in 1m 9s
+16 actionable tasks: 16 executed
+group-service: tests=17 failures=0 errors=0 skipped=0
+member-service: tests=31 failures=0 errors=0 skipped=0
