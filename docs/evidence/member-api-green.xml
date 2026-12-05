@@ -1,0 +1,12 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuite name="memberservice.MemberApiTest" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-12-05T16:34:49.910Z" time="16.601">
+  <testcase name="openapi and readiness belong to this service only()" classname="memberservice.MemberApiTest" time="1.152" />
+  <testcase name="detail combines own data with the group membership and keeps both instants()" classname="memberservice.MemberApiTest" time="0.137" />
+  <testcase name="group failures map to the public codes()" classname="memberservice.MemberApiTest" time="1.037" />
+  <testcase name="no member store connection is held while waiting for the group service()" classname="memberservice.MemberApiTest" time="0.024" />
+  <testcase name="list input outside the contract is 400()" classname="memberservice.MemberApiTest" time="0.067" />
+  <testcase name="list sorts by name and id and asks the group service once per page()" classname="memberservice.MemberApiTest" time="0.026" />
+  <testcase name="detail input outside the contract is 400 and an unknown member is 404 without a group call()" classname="memberservice.MemberApiTest" time="0.04" />
+  <testcase name="problem responses do not leak upstream bodies or input()" classname="memberservice.MemberApiTest" time="0.013" />
+  <testcase name="an empty page is 200 and never reaches the group service()" classname="memberservice.MemberApiTest" time="0.012" />
+  </testsuite>

@@ -1,0 +1,13 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuite name="memberservice.GroupHttpClientTest" tests="10" skipped="0" failures="0" errors="0" timestamp="2026-12-05T16:34:48.227Z" time="1.647">
+  <testcase name="body delay beyond the read timeout is a timeout too()" classname="memberservice.GroupHttpClientTest" time="0.496" />
+  <testcase name="a documented store outage of the group service is unavailable()" classname="memberservice.GroupHttpClientTest" time="0.06" />
+  <testcase name="membership detail is parsed with the group join instant()" classname="memberservice.GroupHttpClientTest" time="0.035" />
+  <testcase name="a body cut off before the read timeout is unavailable, not a timeout()" classname="memberservice.GroupHttpClientTest" time="0.008" />
+  <testcase name="an undocumented 503 or any other 5xx is a bad response()" classname="memberservice.GroupHttpClientTest" time="0.024" />
+  <testcase name="a group 404 with the documented code is a missing membership()" classname="memberservice.GroupHttpClientTest" time="0.005" />
+  <testcase name="malformed or contract-breaking bodies are bad responses()" classname="memberservice.GroupHttpClientTest" time="0.036" />
+  <testcase name="connection refused is unavailable()" classname="memberservice.GroupHttpClientTest" time="0.009" />
+  <testcase name="summaries are requested once as repeated memberIds and parsed into the read model()" classname="memberservice.GroupHttpClientTest" time="0.02" />
+  <testcase name="header delay beyond the read timeout is a timeout()" classname="memberservice.GroupHttpClientTest" time="0.416" />
+  </testsuite>
