@@ -18,7 +18,7 @@
 
 | 검증 | 명령 | 결과 |
 |---|---|---|
-| 깨끗한 복제본 빌드 | `git clone` 뒤 `./gradlew clean build --no-daemon` | 아래 "최종 재현" 절 |
+| 깨끗한 복제본 빌드 | `git clone` 뒤 `./gradlew clean build --no-daemon` | 아래 "최종 재현" 절. 1분 23초, 테스트 48개 통과, JAR 두 개 생성 |
 | 두 산출물 | `member-service/build/libs/member-service.jar`, `group-service/build/libs/group-service.jar` | 각 약 31MB. 멤버 JAR에 `groupservice/` 클래스 0개, 그룹 JAR에 `memberservice/` 클래스 0개 |
 | 그룹 테스트 | `./gradlew :group-service:test` | 17개. 컨트롤러 없는 상태에서 9개 실패(`docs/evidence/group-api-red.xml`), 구현 뒤 17개 통과(`group-api-green.xml`) |
 | 멤버 테스트 | `./gradlew :member-service:test` | 31개. 유스케이스와 어댑터가 TODO인 상태에서 30개 전부 실패(`member-api-red.xml`), 구현 뒤 전부 통과(`member-api-green.xml`, `group-http-client-green.xml`) |
@@ -164,6 +164,19 @@
 ## 부하 검증 요약
 
 전용 프로젝트에 10,005명, 103개 그룹을 균등 분포와 한 그룹 10% 편중 분포로 넣고 k6로 20rps와 50rps, 첫 페이지와 마지막 페이지, 혼합과 목록 단독을 비교했습니다. 균등 조건의 첫 혼합 실행에서 4.5초 정지와 12건의 504가 한 번 관찰됐고 재실행 2회에서는 재현되지 않았습니다. 그 외 모든 실행은 오류 0, 미발행 0, p95 10~26ms였습니다. 깊은 페이지와 그룹 편중은 이 규모에서 공개 API 지연을 바꾸지 않았고 개선을 보류했습니다. 표와 판단 근거는 `docs/LOAD_TEST.md`에 있습니다.
+
+## 최종 재현
+
+문서 커밋 `d3f285e`를 새 디렉터리에 복제해 처음부터 실행했습니다 (`docs/evidence/final-reproduction.txt`). 호스트의 Gradle 캐시와 Docker 레이어 캐시는 지우지 않았으므로 시간은 두 번째 실행 기준입니다.
+
+| 단계 | 결과 |
+|---|---|
+| `gradlew` 실행 비트, Wrapper 체크섬 | `-rwxr-xr-x`, `distributionSha256Sum=0d585f69…e0e0`, `./gradlew --version` Gradle 9.3.0 |
+| `./gradlew clean build --no-daemon` | BUILD SUCCESSFUL 1분 23초. JUnit 합계 tests=48 failures=0 errors=0. `group-service.jar` 31,379,944바이트, `member-service.jar` 31,599,310바이트 |
+| `docker compose up --build --wait` | 34초, 네 컨테이너 healthy, 멤버만 `127.0.0.1:8080` 게시 |
+| `python3 scripts/smoke.py` | 아홉 요청 모두 기대값, "All four API contracts verified" |
+| `docker compose stop group-service` 직후 `scripts/smoke.py --group-down` | 첫 실행에서 `/api/member?id=m001`이 504 `GROUP_TIMEOUT`을 돌려줘 당시 스크립트(503만 허용)가 실패했습니다. 멤버 로그는 `group call timed out: ConnectException`으로, 컨테이너가 멈춘 직후 DNS 이름이 아직 풀리고 연결만 250ms 안에 되지 않은 경우입니다. 이후 12회 반복 측정에서는 모두 `UnresolvedAddressException`으로 503이었습니다. 계약상 연결 시간 초과는 504이므로 서비스는 계약대로 동작했고, 스크립트가 503 또는 504를 모두 장애 응답으로 받도록 고친 뒤 재실행해 통과했습니다. README에도 이 순간의 504 가능성을 적었습니다 |
+| `docker compose up --wait group-service` 뒤 `scripts/smoke.py` | 통과 |
 
 ## 실행하지 않은 것
 

@@ -82,7 +82,7 @@ docker compose up --wait group-service
 python3 scripts/smoke.py
 ```
 
-그룹 서비스가 내려가면 그룹이 필요한 요청은 503으로 실패하지만 없는 멤버의 404와 빈 페이지의 200은 그대로 유지됩니다. 멤버 readiness는 그룹과 연쇄되지 않습니다. 그룹 DB만 중지하는 경우, 재시작 뒤 볼륨 보존, 실제 실행 결과는 [검증 기록](docs/VERIFICATION.md)에 있습니다.
+그룹 서비스가 내려가면 그룹이 필요한 요청은 503 `GROUP_UNAVAILABLE`로 실패하지만 없는 멤버의 404와 빈 페이지의 200은 그대로 유지됩니다. 컨테이너를 멈춘 직후 네트워크가 정리되는 짧은 순간에는 연결 시간 초과인 504 `GROUP_TIMEOUT`이 먼저 나올 수 있고, `scripts/smoke.py --group-down`은 두 코드를 모두 장애 응답으로 받습니다. 멤버 readiness는 그룹과 연쇄되지 않습니다. 그룹 DB만 중지하는 경우, 재시작 뒤 볼륨 보존, 실제 실행 결과는 [검증 기록](docs/VERIFICATION.md)에 있습니다.
 
 ## 개발과 테스트
 
