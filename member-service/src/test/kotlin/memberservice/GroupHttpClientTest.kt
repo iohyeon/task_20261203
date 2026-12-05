@@ -142,6 +142,20 @@ class GroupHttpClientTest {
     }
 
     @Test
+    fun `malformed content type is classified as a bad group response`() {
+        server.respond(200, """{"groups":[]}""", "not-a-media-type")
+        assertThrows<GroupBadResponse> { client.summaries(listOf("m001")) }
+    }
+
+    @Test
+    fun `wildcard content type cannot stand in for a specific representation`() {
+        server.respond(503, FakeGroupServer.problem(503, "Service Unavailable", "DATA_STORE_UNAVAILABLE"), "application/*+json")
+        assertThrows<GroupBadResponse> { client.membership("m001") }
+        server.respond(200, """{"groups":[]}""", "application/*")
+        assertThrows<GroupBadResponse> { client.summaries(listOf("m001")) }
+    }
+
+    @Test
     fun `a body larger than the allowed size is rejected without buffering it all`() {
         server.respondOversized(RestClientGroupClient.MAX_BODY_BYTES + 4096)
         val started = System.nanoTime()
