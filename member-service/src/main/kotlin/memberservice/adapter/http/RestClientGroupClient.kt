@@ -183,6 +183,9 @@ class RestClientGroupClient private constructor(
     }
 
     companion object {
+        /** 그룹 응답 본문 허용 크기. 50개 그룹 요약도 수 KB이므로 넉넉한 상한이다. */
+        const val MAX_BODY_BYTES: Int = 256 * 1024
+
         private val apiTime: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
 
         fun create(

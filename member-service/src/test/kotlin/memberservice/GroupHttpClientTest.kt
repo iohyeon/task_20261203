@@ -114,6 +114,44 @@ class GroupHttpClientTest {
     }
 
     @Test
+    fun `a calendar date that does not exist is a bad response, not silently adjusted`() {
+        server.respond(200, """{"memberId":"m001","groupId":"g001","groupName":"Design","registeredDate":"2026-02-30 10:00","pricing":"Premium","permission":"Editor"}""")
+        assertThrows<GroupBadResponse> { client.membership("m001") }
+        server.respond(200, """{"memberId":"m001","groupId":"g001","groupName":"Design","registeredDate":"2026-04-31 00:00","pricing":"Premium","permission":"Editor"}""")
+        assertThrows<GroupBadResponse> { client.membership("m001") }
+        server.respond(200, """{"memberId":"m001","groupId":"g001","groupName":"Design","registeredDate":"2026-02-28 24:00","pricing":"Premium","permission":"Editor"}""")
+        assertThrows<GroupBadResponse> { client.membership("m001") }
+    }
+
+    @Test
+    fun `a success body with the wrong content type is a bad response`() {
+        server.respond(200, """{"groups":[{"groupId":"g001","groupName":"Design","totalMemberCount":3,"members":[{"memberId":"m001","permission":"Editor"}]}]}""", "text/html")
+        assertThrows<GroupBadResponse> { client.summaries(listOf("m001")) }
+        server.respond(200, """{"memberId":"m001","groupId":"g001","groupName":"Design","registeredDate":"2026-08-16 09:30","pricing":"Premium","permission":"Editor"}""", "text/plain")
+        assertThrows<GroupBadResponse> { client.membership("m001") }
+    }
+
+    @Test
+    fun `a documented error code only counts when it arrives as a problem document`() {
+        server.respond(503, FakeGroupServer.problem(503, "Service Unavailable", "DATA_STORE_UNAVAILABLE"), "text/html")
+        assertThrows<GroupBadResponse> { client.summaries(listOf("m001")) }
+        server.respond(404, FakeGroupServer.problem(404, "Not Found", "GROUP_MEMBERSHIP_NOT_FOUND"), "application/json")
+        assertThrows<GroupBadResponse> { client.membership("m001") }
+        server.respond(503, FakeGroupServer.problem(503, "Service Unavailable", "DATA_STORE_UNAVAILABLE"), "application/problem+json; charset=utf-8")
+        assertThrows<GroupUnavailable> { client.summaries(listOf("m001")) }
+    }
+
+    @Test
+    fun `a body larger than the allowed size is rejected without buffering it all`() {
+        server.respondOversized(RestClientGroupClient.MAX_BODY_BYTES + 4096)
+        val started = System.nanoTime()
+        assertThrows<GroupBadResponse> { client.summaries(listOf("m001")) }
+        assertTrue((System.nanoTime() - started) / 1_000_000 < 400, "oversized body should fail fast")
+        server.respondOversized(RestClientGroupClient.MAX_BODY_BYTES)
+        assertEquals(emptyList<memberservice.query.GroupSummary>(), client.summaries(listOf("m001")))
+    }
+
+    @Test
     fun `malformed or contract-breaking bodies are bad responses`() {
         server.respond(200, """{"groups": [""")
         assertThrows<GroupBadResponse> { client.summaries(listOf("m001")) }

@@ -168,6 +168,27 @@ class MemberApiTest(
     }
 
     @Test
+    fun `openapi does not pin the public host port and real responses satisfy its response schemas`() {
+        val spec = get(port, "/openapi.json")
+        val servers = spec.node.get("servers").values().map { it.get("url").asString() }
+        assertTrue(servers.none { it.contains(":8080") }, "servers must not hard-code the default port: $servers")
+        assertTrue(servers.all { it.startsWith("/") }, "servers must be relative to the document location: $servers")
+
+        val schema = OpenApiSchema(spec.node)
+        schema.check(get(port, "/api/members?page=0&size=2&sort=asc"), "/api/members", 200)
+        schema.check(get(port, "/api/members?page=10&size=2"), "/api/members", 200)
+        schema.check(get(port, "/api/member?id=m001"), "/api/member", 200)
+        schema.check(get(port, "/api/members?size=0"), "/api/members", 400)
+        schema.check(get(port, "/api/member?id=unknown"), "/api/member", 404)
+        groupServer.respond(404, FakeGroupServer.problem(404, "Not Found", "GROUP_MEMBERSHIP_NOT_FOUND"))
+        schema.check(get(port, "/api/member?id=m001"), "/api/member", 502)
+        groupServer.respond(503, FakeGroupServer.problem(503, "Service Unavailable", "DATA_STORE_UNAVAILABLE"))
+        schema.check(get(port, "/api/members?page=0&size=1"), "/api/members", 503)
+        groupServer.delayHeaders(1500)
+        schema.check(get(port, "/api/member?id=m001"), "/api/member", 504)
+    }
+
+    @Test
     fun `openapi and readiness belong to this service only`() {
         val spec = get(port, "/openapi.json")
         assertEquals(200, spec.status)
